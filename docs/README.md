@@ -6,6 +6,7 @@
 
 | 문서 | 용도 | 담당 |
 |---|---|---|
+| [prd.md](prd.md) | 제품 요구사항 문서 — 문제 정의 · 목표 · 기능 정책 · 범위 · 릴리스 기록 (작성일 기준 스냅샷) | 김무겸 |
 | [decisions.md](decisions.md) | 확정된 결정과 이유, 결정 변경 이력 | 김무겸 (각 파트 결정은 담당자 추가) |
 | [open-questions.md](open-questions.md) | 미확정 사항 — 우선순위 · 담당 · 선택지 | 전원 |
 | [prediction.md](prediction.md) | 예측 파이프라인 — 수집 직후 예측 요청 · Redis 저장 · 읽기 | 장승민 |
@@ -29,6 +30,7 @@
 ```
 docs/
 ├── README.md            # 이 문서
+├── prd.md               # 제품 요구사항 문서
 ├── decisions.md         # 무엇을 왜 정했는지
 ├── open-questions.md    # 아직 정해야 할 것
 ├── database.md          # DB 구조 · 코드표
