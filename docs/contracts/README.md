@@ -28,7 +28,7 @@ AI 팀은 패키지를 넘기기 전에 [검사](#패키지-검사)를 돌린다
 | `components.congestion.congestion_level` | 표시 | `여유` · `보통` · `혼잡` (또는 `free` · `moderate` · `congested`). 다른 값이면 행을 버림 |
 | `components.congestion.occupancy` · `congestion_prob` | 표시 | 0 ~ 1 숫자. 범위 밖이면 그 값만 null |
 | `components.time.status` | 표시 | `"ok"`일 때만 대기를 읽음. 아니면 대기만 null, 혼잡도는 저장 |
-| `components.time.p50_minutes` · `p90_minutes` | 표시 | 숫자, `0 ≤ P50 ≤ P90`. 아니면 대기만 null |
+| `components.time.p55_minutes` · `p90_minutes` | 표시 | 숫자, `0 ≤ P55 ≤ P90`. 아니면 대기만 null. `p55_minutes`가 없는 이전 패키지 응답은 `p50_minutes`를 하한으로 |
 
 `components.congestion` · `components.time`의 **나머지 필드**(`valid_until`, `genuine_observed_at` 등)는 백엔드가 읽지 않고 그대로 채점 함수에 넘긴다. 예시에는 없지만 채점 함수가 읽으므로, 이름을 바꾸면 추천이 깨진다 — 검사가 채점까지 실제로 돌려 확인한다.
 
@@ -51,7 +51,7 @@ score_snapshot(prediction, request, support, settings, tabs=("leave_now", "arriv
 
 후보의 커넥터 이름은 백엔드 값(`dc_combo` · `dc_chademo` · `ac3` · `nacs`) 그대로다. `route`는 길찾기를 부른 경우만 있고, 직선거리 추정이면 `null`.
 
-결과에서 api가 읽는 필드는 `score_snapshot.json`의 `result`에 있는 것뿐이다. 탭마다 `eligible`인 후보를 `sort_key` 순으로 충전소 중복 없이 3곳 고르고, `recommendation_source`가 `model` · `last_good_model`이면 `selected_horizon_minutes` 시점의 혼잡도와 `p50_minutes` · `p90_minutes`를 표시한다. 모두 제외된 탭은 `exclusion_reasons`(`{사유: 건수}`)를 로그에 남긴다.
+결과에서 api가 읽는 필드는 `score_snapshot.json`의 `result`에 있는 것뿐이다. 탭마다 `eligible`인 후보를 `sort_key` 순으로 충전소 중복 없이 3곳 고르고, `recommendation_source`가 `model` · `last_good_model`이면 `selected_horizon_minutes` 시점의 혼잡도와 대기 구간을 표시한다. 대기 구간은 결과 행의 `p50_minutes`가 아니라 같은 회차 ml 원본의 `p55_minutes` · `p90_minutes`를 쓴다 (조회 API와 같은 값, 2026-11-30). 모두 제외된 탭은 `exclusion_reasons`(`{사유: 건수}`)를 로그에 남긴다.
 
 `result` 값은 패키지 예제 데이터(2026-11-12 09:05, 4개소)로 실제 실행한 결과다. 예제에 대기 체크포인트가 없어 대기는 null.
 

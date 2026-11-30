@@ -47,7 +47,7 @@
 |---|---|---|
 | `horizonMinutes` | number | 15 · 30 |
 | `congestion` | string \| null | 예측 혼잡도 (`low` · `medium` · `high`). 예측 · 기준선 모두 없으면 `null` |
-| `waitTimeP50Minutes` · `waitTimeP90Minutes` | number \| null | 예상 대기 구간 (분). 기준선이면 항상 `null`, 모델이어도 대기 예측이 빠진 회차면 `null` (혼잡도만 있음). 🟡 대기 모델 교체(AI v3.4) · 서버 확인 전까지는 모델 예측도 항상 `null` |
+| `waitTimeP50Minutes` · `waitTimeP90Minutes` | number \| null | 예상 대기 구간 (분). 하한은 AI v3.6부터 P55 (필드 이름은 호환을 위해 그대로, 2026-11-30). 기준선이면 항상 `null`, 모델이어도 대기 예측이 빠진 회차면 `null` (혼잡도만 있음). 🟡 대기 모델 교체(AI v3.4) · 서버 확인 전까지는 모델 예측도 항상 `null` |
 | `source` | string \| null | `model` · `baseline`. 값이 없으면 `null` |
 | `modelVersion` | string \| null | `source`가 `model`일 때 예측에 쓴 AI 패키지 배포 이름 (예: `evflow_station_recommendation_1530_20261116`), 아니면 `null` |
 

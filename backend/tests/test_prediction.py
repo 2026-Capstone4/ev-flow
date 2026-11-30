@@ -80,6 +80,18 @@ def test_convert_row_maps_level_and_keeps_scores():
     assert convert_row(row(level="congested"))["congestion"] == "high"
 
 
+def test_convert_row_uses_p55_as_lower_bound():
+    """AI v3.6 응답은 P55가 있으면 그것을 대기 하한으로 (P50은 쓰지 않음)"""
+    r = row(p50=1.0, p90=20.0)
+    r["components"]["time"]["p55_minutes"] = 5.0
+    cell = convert_row(r)
+    assert (cell["wait_p50"], cell["wait_p90"]) == (5.0, 20.0)
+    # P55가 잘못된 값이면 P50으로 바꿔 쓰지 않고 대기만 뺌
+    r["components"]["time"]["p55_minutes"] = 25.0
+    cell = convert_row(r)
+    assert cell["wait_p50"] is None and cell["wait_p90"] is None
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [
