@@ -31,7 +31,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.collector.prediction import CONGESTIONS
+from app.collector.prediction import CONGESTIONS, wait_range
 from app.config import settings
 from app.db.models import CollectionRun
 from app.schemas.recommendation import (
@@ -389,7 +389,20 @@ def forecast_levels(prediction: dict) -> dict[tuple[str, int], str]:
     return levels
 
 
-def pick(evaluation, stations, travel, levels, filters) -> list[Picked]:
+def forecast_waits(prediction: dict) -> dict[tuple[str, int], tuple[float, float]]:
+    """(충전소, 시점) → 대기 구간 (하한 P55, 상한 P90). 조회 API(pred:v2)와 같은 값을 같은 회차 원본에서 읽음
+
+    AI 채점 결과 행에는 P50 · P90만 실려서 표시용 대기는 여기서 가져옴 (2026-11-30 P55 전환)
+    """
+    waits = {}
+    for row in prediction.get("predictions", []):
+        pair = wait_range(row["components"].get("time"))
+        if pair:
+            waits[(row["station_id"], row["horizon_minutes"])] = pair
+    return waits
+
+
+def pick(evaluation, stations, travel, levels, filters, waits=None) -> list[Picked]:
     """AI 결과에서 sort_key 순으로, 충전소 중복 없이 Top 3 (AI 예제 examples/score_cached.tab_list와 같음)"""
     eligible = [
         row for row in (evaluation or {}).get("candidate_evaluations", []) if row["eligible"]
@@ -404,9 +417,9 @@ def pick(evaluation, stations, travel, levels, filters) -> list[Picked]:
             basis = "forecast"
             congestion = levels.get((sid, row["selected_horizon_minutes"]))
             show = settings.show_wait_prediction
-            p50, p90 = row.get("p50_minutes"), row.get("p90_minutes")
-            wait_p50 = round_wait(p50) if show and p50 is not None else None
-            wait_p90 = round_wait(p90) if show and p90 is not None else None
+            pair = (waits or {}).get((sid, row["selected_horizon_minutes"]))
+            wait_p50 = round_wait(pair[0]) if show and pair else None
+            wait_p90 = round_wait(pair[1]) if show and pair else None
         else:
             basis = "recent_observation"
             congestion = station.congestion if station.congestion in CONGESTION_ORDER else None
@@ -636,6 +649,7 @@ def get_recommendations(db: Session, body: RecommendationRequest) -> Recommendat
     by_id: dict[str, Station] = {}
     travel: dict[str, Travel] = {}
     levels: dict[tuple[str, int], str] = {}
+    waits: dict[tuple[str, int], tuple[float, float]] = {}
     try:
         scorer = get_scorer()
     except AiPackageUnavailable:
@@ -648,6 +662,7 @@ def get_recommendations(db: Session, body: RecommendationRequest) -> Recommendat
         # 예측 원본이 없으면(ml 장애 · 만료) 예측 없이 채점 - AI가 최근 관측 근거만 남김
         prediction = load_raw_predictions() or {"run_id": None, "predictions": []}
         levels = forecast_levels(prediction)
+        waits = forecast_waits(prediction)
         # AI 요청 시각은 길찾기 · 예측을 다 받은 뒤 - 경로 조회 시각이나 예측 생성 시각이 요청보다 늦으면
         # AI가 미래 근거(route_from_future 등)로 보고 후보를 뺌. now는 길찾기 전에 잡아 늘 더 이름
         scored_at = datetime.now(UTC)
@@ -681,7 +696,7 @@ def get_recommendations(db: Session, body: RecommendationRequest) -> Recommendat
             HorizonRecommendations(
                 horizon_minutes=h,
                 recommendations=to_recommendations(
-                    pick(tabs.get(name), by_id, travel, levels, body.filters)
+                    pick(tabs.get(name), by_id, travel, levels, body.filters, waits)
                 ),
             )
             for h, name in TABS.items()
