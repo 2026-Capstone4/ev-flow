@@ -68,7 +68,3 @@ export async function openMapCarRoute(app: MapApp, destination: Destination) {
     // 스토어도 브라우저도 없는 곳(시뮬레이터)에서는 열 곳이 없어 아무것도 하지 않음
   }
 }
-
-/** 네이버 지도 앱으로 길찾기를 엶 (휴게소 상세) */
-export const openNaverMapCarRoute = (destination: Destination) =>
-  openMapCarRoute('naver', destination)
