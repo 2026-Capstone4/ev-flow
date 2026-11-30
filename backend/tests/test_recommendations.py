@@ -346,6 +346,26 @@ def test_forecast_levels_maps_labels():
     assert rec.forecast_levels(prediction) == {("A", 15): "high"}
 
 
+def test_forecast_waits_uses_p55_lower_bound():
+    def row(sid, horizon, time):
+        return {"station_id": sid, "horizon_minutes": horizon, "components": {"time": time}}
+
+    prediction = {
+        "predictions": [
+            row(
+                "A",
+                15,
+                {"status": "ok", "p50_minutes": 1.0, "p55_minutes": 5.0, "p90_minutes": 20.0},
+            ),
+            # P55가 없는 이전 패키지 응답은 P50을 하한으로
+            row("A", 30, {"status": "ok", "p50_minutes": 2.0, "p90_minutes": 8.0}),
+            row("B", 15, {"status": "unavailable", "p55_minutes": None, "p90_minutes": None}),
+            row("B", 30, None),
+        ]
+    }
+    assert rec.forecast_waits(prediction) == {("A", 15): (5.0, 20.0), ("A", 30): (2.0, 8.0)}
+
+
 def ev(sid, source, key, horizon=None, eligible=True, p50=None, p90=None):
     """AI score_tab 결과 한 행 (pick이 읽는 필드만)"""
     return {
@@ -371,20 +391,23 @@ def test_pick_follows_sort_key_and_projects(monkeypatch):
     evaluation = {
         "candidate_evaluations": [
             ev("C1", "current_state", [3, -2.0, 0.5, 5.0, "C1"]),
-            ev("M2", "model", [0, 0.6, 5.0, "M2"], 15, p50=1.4, p90=6.5),
+            # 결과 행의 P50은 쓰지 않고 waits(P55 · P90)를 씀
+            ev("M2", "model", [0, 0.6, 5.0, "M2"], 15, p50=0.2, p90=6.5),
             ev("X", "unavailable", None, eligible=False),
             ev("M1", "model", [0, 0.4, 5.0, "M1"], 30),
             ev("M1", "model", [0, 0.9, 5.0, "M1"], 15),  # 같은 충전소는 한 번만
         ]
     }
     levels = {("M1", 30): "low", ("M2", 15): "medium"}
-    picked = rec.pick(evaluation, stations, times, levels, ALL)
+    waits = {("M2", 15): (1.4, 6.5)}
+    picked = rec.pick(evaluation, stations, times, levels, ALL, waits)
     assert [(p.station.station_id, p.basis, p.congestion) for p in picked] == [
         ("M1", "forecast", "low"),
         ("M2", "forecast", "medium"),
         ("C1", "recent_observation", "medium"),
     ]
     assert (picked[1].wait_p50, picked[1].wait_p90) == (1, 7)  # 0.5는 올림
+    assert picked[0].wait_p50 is None  # M1 30분은 대기 예측 없음
     assert picked[2].wait_p50 is None
     recs = rec.to_recommendations(picked)
     assert [(r.rank, r.source, r.basis) for r in recs] == [
@@ -398,7 +421,8 @@ def test_pick_hides_wait_when_display_off(monkeypatch):
     monkeypatch.setattr(rec.settings, "show_wait_prediction", False)
     row = ev("A", "model", [0, 0.1, 1.0, "A"], 15, p50=1.0, p90=2.0)
     evaluation = {"candidate_evaluations": [row]}
-    picked = rec.pick(evaluation, {"A": station("A")}, {"A": travel(1)}, {}, ALL)
+    waits = {("A", 15): (1.0, 2.0)}
+    picked = rec.pick(evaluation, {"A": station("A")}, {"A": travel(1)}, {}, ALL, waits)
     assert (picked[0].wait_p50, picked[0].wait_p90) == (None, None)
 
 

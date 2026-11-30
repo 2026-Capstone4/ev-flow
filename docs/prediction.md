@@ -21,7 +21,7 @@ collector (도심 SUCCESS · PARTIAL 커밋)
 - 접속: `evflow_ml_reader` (`EVFLOW_ML_READONLY_DSN`) — 원천 `ml_read`, 체크포인트 `ml_checkpoint`
 - 원천 이름 `EVFLOW_SOURCE_ID`는 producer와 **같은 값**(서버 `evflow-prod`)이어야 한다 — 체크포인트에 묶여 있어 다르면 모든 체크포인트가 `checkpoint_incompatible_source_identity`로 거부되고 대기가 전부 빠짐 (2026-11-21 서버에서 확인)
 - 경로: `POST /internal/v1/predict` (본문 `{"run_id": 정수}`) · `GET /healthz`
-- 시점 15 · 30분 × 충전소. 혼잡 모델(`xgb_v2_20261121`, 2026-11-26 1차 `xgb_v1_20261108`에서 교체)과 대기 모델(`v3.6`, 2026-11-28 `v3.4`에서 교체)이 함께 돈다. v3.6은 `p55_minutes`도 주지만 collector는 지금처럼 `p50_minutes` · `p90_minutes`를 읽음
+- 시점 15 · 30분 × 충전소. 혼잡 모델(`xgb_v2_20261121`, 2026-11-26 1차 `xgb_v1_20261108`에서 교체)과 대기 모델(`v3.6`, 2026-11-28 `v3.4`에서 교체)이 함께 돈다. 대기 구간은 AI 안내대로 `p55_minutes` ~ `p90_minutes`를 쓴다 (2026-11-30 P50에서 전환 — 포스터 · 평가 MAE가 P55 기준). `p55_minutes`가 없는 이전 패키지 응답이면 `p50_minutes`를 하한으로 씀
 - 응답 HTTP: 200 = `success`(전부 있음) · `partial`(일부 빠짐), 503 = 예측 전부 없음 · DB 장애 · 모델 로드 실패, 409 = 회차 근거 불일치, 404 = 모르는 회차
 
 ### 로컬 확인 (2026-11-20)
@@ -72,7 +72,7 @@ collector (도심 SUCCESS · PARTIAL 커밋)
 | `created_at` | collector가 저장한 시각 |
 | `stations` | 충전소 ID별 예측. 15 · 30 순서로 2개 |
 | `congestion` | `low` · `medium` · `high` (패키지 `여유` · `보통` · `혼잡`) |
-| `wait_p50` · `wait_p90` | 예상 대기(분, 실수). 대기 예측이 빠진 칸은 `null`. 정수 반올림은 api에서 |
+| `wait_p50` · `wait_p90` | 예상 대기 구간 하한 · 상한(분, 실수). 하한은 v3.6부터 P55 — 키 이름은 형식 유지를 위해 그대로. 대기 예측이 빠진 칸은 `null`. 정수 반올림은 api에서 |
 | `occupancy` · `congestion_prob` | 예상 점유율 · 만차 확률 (0 ~ 1, 없으면 `null`). 추천 점수용 — 조회 API에는 아직 내보내지 않음 |
 
 - 내부 데이터라 `snake_case`를 쓴다. `camelCase` 변환은 HTTP 응답에서만 한다 (`API-05`)

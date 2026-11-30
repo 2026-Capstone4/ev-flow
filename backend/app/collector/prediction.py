@@ -61,6 +61,23 @@ def _ratio(value) -> float | None:
     return float(value) if _is_number(value) and 0 <= value <= 1 else None
 
 
+def wait_range(time) -> tuple[float, float] | None:
+    """ml 응답 components.time → 대기 구간 (하한, 상한). 없거나 잘못된 값이면 None
+
+    AI v3.6부터 하한은 P55, 상한은 P90 (패키지 README '백엔드에서 읽을 필드', 2026-11-30 P50에서 전환).
+    P55가 없는 이전 패키지 응답은 P50을 하한으로 씀
+    """
+    if not isinstance(time, dict) or time.get("status") != "ok":
+        return None
+    low = time.get("p55_minutes")
+    if low is None:
+        low = time.get("p50_minutes")
+    high = time.get("p90_minutes")
+    if _is_number(low) and _is_number(high) and 0 <= low <= high:
+        return float(low), float(high)
+    return None
+
+
 def convert_row(row) -> dict | None:
     """ml 응답의 충전소 × 시점 한 행 → pred:v2 한 칸. 혼잡도가 없으면 None
 
@@ -75,18 +92,14 @@ def convert_row(row) -> dict | None:
     if label is None:
         return None
 
-    p50 = p90 = None
-    time = row["components"].get("time")
-    if isinstance(time, dict) and time.get("status") == "ok":
-        a, b = time.get("p50_minutes"), time.get("p90_minutes")
-        if _is_number(a) and _is_number(b) and 0 <= a <= b:
-            p50, p90 = float(a), float(b)
+    # 키 이름은 pred:v2 형식 그대로 둠 - wait_p50에는 대기 구간 하한(v3.6부터 P55)이 들어감
+    low, high = wait_range(row["components"].get("time")) or (None, None)
 
     return {
         "horizon": row.get("horizon_minutes"),
         "congestion": label,
-        "wait_p50": p50,
-        "wait_p90": p90,
+        "wait_p50": low,
+        "wait_p90": high,
         # 추천 점수용 (점유율 · 만차 확률, 0 ~ 1) - 조회 API에는 아직 내보내지 않음
         "occupancy": _ratio(congestion.get("occupancy")),
         "congestion_prob": _ratio(congestion.get("congestion_prob")),
