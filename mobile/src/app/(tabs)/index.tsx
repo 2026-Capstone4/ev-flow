@@ -218,10 +218,14 @@ export default function MapHomeScreen() {
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(
     () => !hasSeenOnboarding(appStorage, APP_ONBOARDING_STORAGE_KEY),
   )
+  // 안내 1장이 짚은 충전소. 안내가 떠 있는 동안 이 마커를 추천 색으로 그려 추천 마커 모양을 보여 줌
+  const [tourMarkerId, setTourMarkerId] = useState<string | null>(null)
   /** 안내를 닫으면 본 것으로 기록해서 다음에 앱을 열 때부터는 띄우지 않음 */
   const closeOnboarding = useCallback(() => {
     markOnboardingSeen(appStorage, APP_ONBOARDING_STORAGE_KEY)
     setIsOnboardingOpen(false)
+    // 짚었던 마커도 잊어, 다시 보기로 열 때 예전 마커가 잠깐 추천 색으로 남지 않게 함
+    setTourMarkerId(null)
     // 더보기에서 다시 보기로 열었으면 그 값도 지워서, 탭을 오가도 다시 뜨지 않게 함
     router.setParams({ showOnboarding: undefined })
   }, [])
@@ -452,8 +456,6 @@ export default function MapHomeScreen() {
 
   // 첫 방문 안내가 짚을 칸을 잴 때 쓰는 최신 값. 안내 단계 목록을 한 번만 만들려고 ref로 읽음
   const containerRef = useRef<ViewInstance>(null)
-  // 안내 1장이 짚은 충전소. 안내가 떠 있는 동안 이 마커를 추천 색으로 그려 추천 마커 모양을 보여 줌
-  const [tourMarkerId, setTourMarkerId] = useState<string | null>(null)
   const tourStateRef = useRef({ visibleStations, recommendedIds, camera })
   useEffect(() => {
     tourStateRef.current = { visibleStations, recommendedIds, camera }
@@ -467,8 +469,11 @@ export default function MapHomeScreen() {
     const map = mapRef.current
     const container = containerRef.current
     const { visibleStations: shown, recommendedIds: picked, camera: current } = tourStateRef.current
-    // 지도 · 카메라 범위를 아직 못 받았으면 고를 마커가 없음
-    if (!map || !container || !current.region) return null
+    // 지도 · 카메라 범위를 아직 못 받았으면 고를 마커가 없음. 예전에 짚은 마커도 추천 색에서 되돌림
+    if (!map || !container || !current.region) {
+      setTourMarkerId(null)
+      return null
+    }
     const { latitude, longitude, latitudeDelta, longitudeDelta } = current.region
     const center = { lat: latitude + latitudeDelta / 2, lng: longitude + longitudeDelta / 2 }
     const candidates = shown
@@ -507,6 +512,8 @@ export default function MapHomeScreen() {
       // Android 지도 SDK는 마커 그림을 오른쪽으로 조금 치우쳐 그려서 칸도 그만큼 옮김
       return { x: x - pill.width / 2 + TOUR_MARKER_OFFSET_X, y: y - pill.height / 2, ...pill }
     }
+    // 온전히 보이는 후보가 없으면 짚은 마커도 없음 (가운데 카드로 보여 줌)
+    setTourMarkerId(null)
     return null
     // sheetPosition은 같은 공유 값이 계속 이어져서 한 번만 만들면 됨
     // eslint-disable-next-line react-hooks/exhaustive-deps

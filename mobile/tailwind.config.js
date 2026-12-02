@@ -1,5 +1,6 @@
 // NativeWind(v4 = Tailwind v3) 설정. 색은 웹과 같은 공용 토큰(core lib/theme.ts)을 그대로 씀
 const { COLORS, RADIUS } = require('@ev-flow/core/lib/theme')
+const { TOUR_COLORS } = require('./src/lib/tourColors')
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
@@ -8,10 +9,9 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // 첫 방문 안내 카드 색은 앱에만 있는 색이라 공용 토큰에 넣지 않고 여기에만 더함 (웹은 동결)
-      // tour-card는 어두운 네이비 바탕, tour-ink는 그 위의 글자 · 아이콘 색(흰색). 흐린 글자 · 점 · 원은 tour-ink/숫자로 써서 한 색 계열로 맞춤
-      // OnboardingTour.tsx의 TOUR_INK와 같은 값. 바꾸면 같이 고침
-      colors: { ...COLORS, 'tour-card': '#1d3163', 'tour-ink': '#ffffff' },
+      // 첫 방문 안내 카드 색(tour-card · tour-ink)은 앱에만 있는 색이라 src/lib/tourColors.ts에서 불러 더함 (웹은 동결)
+      // TS 파일이지만 Tailwind 설정 로더가 core theme.ts처럼 그대로 읽음
+      colors: { ...COLORS, ...TOUR_COLORS },
       // 라운드도 웹과 같은 공용 토큰(core lib/theme.ts)을 씀 (Tailwind 기본값과 다름)
       borderRadius: Object.fromEntries(
         Object.entries(RADIUS).map(([name, px]) => [name, `${px}px`]),

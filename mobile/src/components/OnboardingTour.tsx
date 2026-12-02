@@ -14,6 +14,7 @@ import Svg, { Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLORS } from '@ev-flow/core/lib/theme'
 import type { Recommendation } from '@ev-flow/core/types/station'
+import { TOUR_COLORS } from '../lib/tourColors'
 import type { TourRect } from '../lib/tourTargets'
 import { createShadow } from '../lib/shadow'
 import { KoreanText } from './KoreanText'
@@ -91,8 +92,8 @@ const RING_WIDTH = 2
 /** 어둡게 덮는 정도. 짚은 칸과 안내 카드가 더 도드라지게 0.55에서 0.75로 진하게 둠 */
 const DIM_OPACITY = 0.75
 
-/** 네이비 안내 카드 위의 아이콘 색. tailwind 설정의 tour-ink와 같은 값 (아이콘은 클래스 대신 색 값을 받음) */
-const TOUR_INK = '#ffffff'
+/** 네이비 안내 카드 위의 아이콘 색. tour-ink 클래스와 같은 값 (아이콘은 클래스 대신 색 값을 받음) */
+const TOUR_INK = TOUR_COLORS['tour-ink']
 
 /**
  * 업데이트 안내 창 바탕색. 흰 지도 화면 위에서 안내 창인 게 드러나게 아주 연한 파스텔 파랑을 씀
@@ -366,8 +367,21 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
         <View>
           <StepContent step={steps[index]} hasHole={hasHole} />
           <View className="absolute inset-0 flex-row">
-            <Pressable accessible={false} onPress={handlePrev} className="flex-1" />
-            <Pressable accessible={false} onPress={handleNext} className="flex-1" />
+            {/* 스크린리더에서는 두 칸을 이전 장 · 다음 장 버튼으로 읽어, 탭 위치를 몰라도 장을 넘기고 마지막 장에서 안내를 닫을 수 있게 함
+                첫 장은 돌아갈 곳이 없어 이전 칸을 스크린리더에서 숨김 */}
+            <Pressable
+              accessible={index > 0}
+              accessibilityRole="button"
+              accessibilityLabel="이전 장"
+              onPress={handlePrev}
+              className="flex-1"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isLast ? '안내 닫기' : '다음 장'}
+              onPress={handleNext}
+              className="flex-1"
+            />
           </View>
         </View>
       </View>
@@ -375,7 +389,7 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   }
 
   return (
-    // 바깥을 탭하면 다음 장으로 넘어감. Android 뒤로 가기(onRequestClose)는 아무 일 안 함 (예전 안내 창과 같음). Android 뒤로 가기(onRequestClose)도 아무 일 안 함
+    // 바깥을 탭하면 다음 장으로 넘어감. Android 뒤로 가기(onRequestClose)는 아무 일 안 함 (예전 안내 창과 같음)
     // 닫으면 위치 권한까지 바로 묻게 되어서, 건너뛰기나 마지막 장 탭으로만 닫음
     // statusBarTranslucent · navigationBarTranslucent로 상태 표시줄 · 하단 바 칸까지 창을 넓혀 지도 홈과 좌표를 맞춤
     <Modal
