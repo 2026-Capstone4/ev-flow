@@ -34,7 +34,7 @@ export function SortDropdown<T extends string>({ options, value, onChange }: Sor
       <Pressable
         ref={buttonRef}
         accessibilityRole="button"
-        accessibilityLabel={`정렬, ${current?.label}`}
+        accessibilityLabel={`정렬, ${current?.label ?? ''}`}
         accessibilityState={{ expanded: anchor !== null }}
         onPress={open}
         hitSlop={8}
@@ -46,6 +46,8 @@ export function SortDropdown<T extends string>({ options, value, onChange }: Sor
       <Modal
         visible={anchor !== null}
         transparent
+        // Android에서 모달도 상태바 아래까지 그려야 measureInWindow 좌표와 맞음
+        statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setAnchor(null)}
       >

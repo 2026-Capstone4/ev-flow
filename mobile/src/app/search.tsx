@@ -1,7 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { ChevronDown, ChevronUp, X } from 'lucide-react-native'
 import { useRef, useState } from 'react'
-import { FlatList, Pressable, View } from 'react-native'
+import {
+  FlatList,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  View,
+} from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { Text, TextInput } from '../components/Text'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -60,6 +66,13 @@ export default function SearchScreen() {
   const toggleFilter = (open: boolean) => {
     setIsFilterOpen(open)
     filterHeight.set(withTiming(open ? measuredFilterHeight.current : 0, { duration: 250 }))
+  }
+
+  // 접혀 있고 목록이 맨 위면 필터를 다시 펼침
+  const reopenFilterAtTop = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!isFilterOpen && event.nativeEvent.contentOffset.y <= 0) {
+      toggleFilter(true)
+    }
   }
 
   // 검색 화면이 열린 채로 딥링크(evflow://search?q=)가 오면 화면을 새로 만들지 않고 값만 바뀜
@@ -187,16 +200,8 @@ export default function SearchScreen() {
           scrollEventThrottle={16}
           // 손으로 끌어서 맨 위까지 오면 다시 펼침
           // 접혀서 목록이 커지며 저절로 맨 위가 될 땐 끌지 않았으니 다시 펼치지 않음
-          onScrollEndDrag={(event) => {
-            if (!isFilterOpen && event.nativeEvent.contentOffset.y <= 0) {
-              toggleFilter(true)
-            }
-          }}
-          onMomentumScrollEnd={(event) => {
-            if (!isFilterOpen && event.nativeEvent.contentOffset.y <= 0) {
-              toggleFilter(true)
-            }
-          }}
+          onScrollEndDrag={reopenFilterAtTop}
+          onMomentumScrollEnd={reopenFilterAtTop}
           contentContainerStyle={{ paddingBottom: insets.bottom }}
           ListHeaderComponent={
             // 왼쪽 결과 수 · 예측 시점, 오른쪽 정렬 드롭다운

@@ -720,7 +720,10 @@ export default function MapHomeScreen() {
           accessibilityLabel="필터 적용하고 닫기"
           onPress={() => {
             // 맞는 곳이 0곳이거나 바꾼 게 없으면 닫기만 함
-            if (filterDraftRef.current && filterDraftRef.current !== filters) {
+            if (
+              filterDraftRef.current &&
+              JSON.stringify(filterDraftRef.current) !== JSON.stringify(filters)
+            ) {
               setFilters(filterDraftRef.current)
             }
             setIsFilterOpen(false)
