@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native'
 import { Navigation } from 'lucide-react-native'
 import { COLORS } from '@ev-flow/core/lib/theme'
 import { Text } from './Text'
-import { formatWaitTime } from '@ev-flow/core/lib/congestion'
+import { formatWaitRange } from '@ev-flow/core/lib/congestion'
 import type { Recommendation } from '@ev-flow/core/types/station'
 import { CongestionBadge } from './CongestionBadge'
 
@@ -22,18 +22,18 @@ type RecommendCardProps = {
 /** 추천 충전소 카드. 대기는 범위(P50~P90)로 표시하고 신뢰도는 표시하지 않음 */
 export function RecommendCard({ recommendation, onPress, onRoutePress }: RecommendCardProps) {
   const { station, congestion, travelTimeMinutes, travelTimeSource, reason } = recommendation
-  const summary = [
-    // 길찾기 실패로 직선거리 추정이면 근사값임을 표시
-    `이동 ${travelTimeSource === 'estimate' ? '약 ' : ''}${travelTimeMinutes}분`,
-    formatWaitTime(
-      recommendation.waitTimeP50Minutes,
-      recommendation.waitTimeP90Minutes,
-      recommendation.congestion,
-    ),
-    `사용 가능 ${station.availableChargers}/${station.totalChargers}대`,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const waitRange = formatWaitRange(
+    recommendation.waitTimeP50Minutes,
+    recommendation.waitTimeP90Minutes,
+    recommendation.congestion,
+  )
+  // 카드에선 다른 칸처럼 '대기 + 값' 모양으로 맞추려고 문장을 짧은 값으로 바꿈. 상세 화면은 문장 그대로
+  const waitValue = waitRange === '거의 안 기다려요' ? '거의 없음' : waitRange
+  // 분 구간이나 '거의 없음'만 '대기'를 붙이고 굵게. '대기 예측 어려움' 같은 문구는 그대로 둠
+  const isWaitValue = (waitValue?.endsWith('분') || waitValue === '거의 없음') ?? false
+  // 사용 가능 대수는 글자 없이 색으로 뜻을 나타냄. 남은 칸이 있으면 초록, 없으면 회색
+  const availableColor =
+    station.availableChargers > 0 ? 'text-congestion-free' : 'text-congestion-unavailable'
 
   return (
     <Pressable
@@ -67,10 +67,28 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
       </View>
       {/* 충전소 이름 · 요약 · 추천 이유 글의 시작 위치를 맞추려고 같은 왼쪽 여백(px-3)을 줌 */}
       <Text numberOfLines={1} className="w-full px-3 font-medium text-[16px] text-text-primary">
-        {summary}
+        {/* 길찾기 실패로 직선거리 추정이면 근사값임을 표시 */}
+        이동 {travelTimeSource === 'estimate' ? '약 ' : ''}
+        <Text className="font-bold">{travelTimeMinutes}분</Text>
+        {waitValue !== null && (
+          <>
+            {' · '}
+            {isWaitValue ? (
+              <>
+                대기 <Text className="font-bold">{waitValue}</Text>
+              </>
+            ) : (
+              waitValue
+            )}
+          </>
+        )}
+        {' · '}
+        <Text className={`font-bold ${availableColor}`}>
+          {station.availableChargers}/{station.totalChargers}대
+        </Text>
       </Text>
       <View className="w-full rounded-sm bg-brand-primary-bg px-3 py-2">
-        <Text numberOfLines={1} className="font-medium text-[15px] text-brand-primary">
+        <Text numberOfLines={1} className="font-bold text-[15px] text-brand-primary">
           {reason}
         </Text>
       </View>
