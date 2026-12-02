@@ -5,18 +5,7 @@ import {
   type Region,
 } from '@mj-studio/react-native-naver-map'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import {
-  Car,
-  Clock,
-  Map as MapIcon,
-  MapPin,
-  Navigation,
-  Route,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  Timer,
-} from 'lucide-react-native'
+import { Car, Map as MapIcon, MapPin, Navigation, Route, Timer } from 'lucide-react-native'
 import { useMapHomeData } from '@ev-flow/core/hooks/useMapHomeData'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
 import { usePrefetchNationwideServiceAreas } from '@ev-flow/core/hooks/useServiceAreasQuery'
@@ -53,7 +42,6 @@ import { CompassButton } from '../../components/CompassButton'
 import { FilterPanel } from '../../components/FilterPanel'
 import { LOCATE_BUTTON_SIZE, LocateButton } from '../../components/LocateButton'
 import { MapNotice } from '../../components/MapNotice'
-import { AppLogoMark } from '../../components/AppLogoMark'
 import {
   ONBOARDING_SAMPLE_RECOMMENDATION,
   OnboardingTour,
@@ -464,6 +452,8 @@ export default function MapHomeScreen() {
 
   // 첫 방문 안내가 짚을 칸을 잴 때 쓰는 최신 값. 안내 단계 목록을 한 번만 만들려고 ref로 읽음
   const containerRef = useRef<ViewInstance>(null)
+  // 안내 1장이 짚은 충전소. 안내가 떠 있는 동안 이 마커를 추천 색으로 그려 추천 마커 모양을 보여 줌
+  const [tourMarkerId, setTourMarkerId] = useState<string | null>(null)
   const tourStateRef = useRef({ visibleStations, recommendedIds, camera })
   useEffect(() => {
     tourStateRef.current = { visibleStations, recommendedIds, camera }
@@ -482,8 +472,7 @@ export default function MapHomeScreen() {
     const { latitude, longitude, latitudeDelta, longitudeDelta } = current.region
     const center = { lat: latitude + latitudeDelta / 2, lng: longitude + longitudeDelta / 2 }
     const candidates = shown
-      // 추천 마커(하늘색)는 빼고 혼잡도 색 숫자 마커만 고름. 이 장은 여유 · 보통 · 혼잡 색을 설명함
-      // 다시 보기로 열면 실제 추천 결과가 남아 있어서 추천 마커가 가운데에 있을 수 있음
+      // 이미 추천 마커인 곳은 빼고 숫자 마커만 고름. 고른 마커는 안내 중에 추천 색으로 바꿔 그림
       .filter(
         (station) =>
           !picked.has(station.stationId) && !isDotMarker(current.webZoomLevel, station, false),
@@ -514,6 +503,7 @@ export default function MapHomeScreen() {
       if (!isInside) continue
       // 마커 알약은 가운데가 충전소 위치라, 그 둘레로 알약 크기만큼 잡음
       const pill = getPillSize(station)
+      setTourMarkerId(station.stationId)
       // Android 지도 SDK는 마커 그림을 오른쪽으로 조금 치우쳐 그려서 칸도 그만큼 옮김
       return { x: x - pill.width / 2 + TOUR_MARKER_OFFSET_X, y: y - pill.height / 2, ...pill }
     }
@@ -533,52 +523,32 @@ export default function MapHomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 첫 방문 안내 5장. 첫 장은 서비스 소개, 나머지는 실제 화면을 한 곳씩 짚음
+  // 첫 방문 안내 3장. 실제 화면을 한 곳씩 짚음
   // 장 목록이 바뀌면 안내가 칸을 다시 재서 한 번만 만듦 (짚을 칸은 잴 때 ref로 최신 값을 읽음)
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
-        // 앱 아이콘의 E + 번개를 브랜드 색 한 가지로 그림
-        icon: AppLogoMark,
-        title: 'EV Flow',
-        body: 'AI 전기차 충전소 추천',
-        points: [
-          { icon: Clock, text: '출발 전에 혼잡도를 미리 확인해요' },
-          { icon: Sparkles, text: '도착할 때 덜 붐빌 곳을 골라 드려요' },
-        ],
-        isIntro: true,
-      },
-      {
         icon: MapPin,
         title: '충전소 혼잡도를 한눈에',
-        body: '지도 위 숫자와 색으로\n지금 얼마나 붐비는지 보여 줘요.',
-        markerExample: {
-          text: '3/4',
-          className: 'bg-congestion-free',
-          caption: '빈 충전기 3대 / 전체 4대',
-        },
+        // 범례 바로 아래에 붙는 설명
+        body: '혼잡도와 대기시간을 확인하세요',
+        // 지도 마커 색과 같은 색으로 점을 칠함 (추천은 추천 마커 색)
         legend: [
-          { label: '여유', className: 'bg-congestion-free' },
-          { label: '보통', className: 'bg-congestion-normal' },
-          { label: '혼잡', className: 'bg-congestion-busy' },
+          { label: '여유', dotClassName: 'bg-congestion-free' },
+          { label: '보통', dotClassName: 'bg-congestion-normal' },
+          { label: '혼잡', dotClassName: 'bg-congestion-busy' },
+          { label: '추천', dotClassName: 'bg-marker-recommended' },
         ],
         measure: measureNearMarker,
         // 알약 모양이라 높이의 절반만큼 둥글게. 알약 높이는 글자 수와 상관없이 같음
         holeRadius: getPillSize({ availableChargers: 0, totalChargers: 0 }).height / 2,
       },
       {
-        icon: Sparkles,
-        title: '덜 붐빌 곳을 추천해요',
-        body: '도착 시점에 맞춰 고른\n추천 충전소 3곳이 이렇게 떠요.',
-        markerExample: {
-          text: '2/2',
-          className: 'bg-marker-recommended',
-          caption: '지도에서는 이 색으로 표시해요',
-        },
+        title: '충전소를 추천해요',
         points: [
           // 15 · 30분 후 추천은 서버가 마포구만 지원함 (추천 시트 out_of_area 문구와 같은 범위)
-          { icon: Timer, text: '15분 · 30분 후 출발도 비교해요', note: '지금은 마포구만 지원해요' },
-          { icon: Navigation, text: '길찾기로 바로 출발해요' },
+          { icon: Timer, text: '원하는 시점을 선택' },
+          { icon: Navigation, text: '길찾기로 바로 출발' },
         ],
         measure: measureSheet,
         // 시트는 위쪽 모서리만 둥글고 아래는 하단 탭에 붙어 있음
@@ -586,23 +556,11 @@ export default function MapHomeScreen() {
         holeBottomRadius: 0,
       },
       {
-        icon: Search,
-        title: '원하는 충전소만 골라 보기',
-        body: '검색창과 필터로\n필요한 충전소만 남겨요.',
-        points: [
-          { icon: Search, text: '충전소 이름 · 주소로 찾기' },
-          { icon: SlidersHorizontal, text: '급속 · 커넥터 · 사용 가능만 보기' },
-        ],
-        measure: () => measureTourTarget('search-bar'),
-        holeRadius: RADIUS.md,
-      },
-      {
         icon: Car,
         title: '고속도로 휴게소도 한눈에',
-        body: '이 탭에서 전국 고속도로 휴게소\n충전소의 혼잡도를 볼 수 있어요.',
         points: [
-          { icon: Route, text: '고속도로 노선별로 보기' },
-          { icon: MapIcon, text: '시 · 도 지역별로 모아 보기' },
+          { icon: Route, text: '노선별로 보기' },
+          { icon: MapIcon, text: '지역별로 모아 보기' },
         ],
         measure: () => measureTourTarget('service-areas-tab'),
         holeRadius: RADIUS.md,
@@ -650,7 +608,10 @@ export default function MapHomeScreen() {
         >
           <CoverageMask onTap={IS_MAP_TAP_BY_TOUCH ? undefined : minimizeSheet} />
           {visibleStations.map((station) => {
-            const isRecommended = recommendedIds.has(station.stationId)
+            // 안내 중에는 1장이 짚은 마커도 추천 색으로 그림 (알약 크기는 색과 상관없어 짚은 칸은 그대로)
+            const isRecommended =
+              recommendedIds.has(station.stationId) ||
+              (isOnboardingVisible && station.stationId === tourMarkerId)
             return (
               <StationMarker
                 key={station.stationId}
