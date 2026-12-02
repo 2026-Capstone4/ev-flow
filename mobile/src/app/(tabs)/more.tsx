@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native'
 import { Text } from '../../components/Text'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MenuRow, MenuSection } from '../../components/MenuRow'
-import { openContactMail, openWebPage, PRIVACY_URL, SUPPORT_URL } from '../../lib/links'
+import { openContactMail, openWebPage, SUPPORT_URL } from '../../lib/links'
 
 /** 상태 표시줄 아래 제목까지 띄우는 여백 (휴게소 탭과 같음) */
 const TOP_GAP = 16
@@ -37,7 +37,7 @@ export default function MoreScreen() {
       </MenuSection>
 
       <MenuSection title="약관 및 정책">
-        <MenuRow label="개인정보 처리방침" onPress={() => openWebPage(PRIVACY_URL)} isFirst />
+        <MenuRow label="개인정보 처리방침" onPress={() => router.push('/more/privacy')} isFirst />
         <MenuRow label="데이터 출처" onPress={() => router.push('/more/data-sources')} />
         <MenuRow label="오픈소스 라이선스" onPress={() => router.push('/more/licenses')} />
       </MenuSection>

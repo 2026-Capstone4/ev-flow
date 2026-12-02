@@ -2,6 +2,7 @@ import { Linking, Platform } from 'react-native'
 import { getKakaoCarRouteUrl } from '@ev-flow/core/lib/kakaoMapLink'
 import { getNaverCarRouteUrl } from '@ev-flow/core/lib/naverMapLink'
 import type { LatLng } from '@ev-flow/core/types/geo'
+import { track } from './analytics'
 
 /** 네이버 지도 앱 URL Scheme의 appname. 앱은 번들 ID · 패키지 이름을 넣음 (app.config.ts에서 iOS · Android 같은 값) */
 const APP_NAME = 'app.evflowkr.evflow'
@@ -49,9 +50,16 @@ async function openStorePage(app: MapApp) {
 
 /**
  * 고른 지도 앱으로 목적지까지 자동차 길찾기를 엶. 앱이 없으면 스토어의 그 앱 페이지로
+ * target은 리텐션 분석용 이벤트에 어느 화면 버튼인지 남기는 값
  * 설치 여부를 알려면 iOS는 Info.plist LSApplicationQueriesSchemes, Android는 manifest queries에 nmap · kakaomap이 있어야 함 (app.config.ts)
  */
-export async function openMapCarRoute(app: MapApp, destination: Destination) {
+export async function openMapCarRoute(
+  app: MapApp,
+  destination: Destination,
+  target: 'station' | 'service_area',
+) {
+  // 앱 설치 여부와 상관없이 버튼을 누른 것 자체를 핵심 행동으로 남김
+  track('route_opened', { app, target })
   const url = getCarRouteUrl(app, destination)
   try {
     // 앱이 깔려 있으면 바로 길찾기를 엶

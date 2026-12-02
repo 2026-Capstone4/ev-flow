@@ -1,10 +1,9 @@
 import * as WebBrowser from 'expo-web-browser'
 import { Alert, Linking } from 'react-native'
 
-/** App Store Connect에 등록한 문의 이메일 · 지원 · 개인정보 처리방침 주소와 같음 */
+/** App Store Connect에 등록한 문의 이메일 · 지원 주소와 같음. 개인정보 처리방침은 앱 안 화면(more/privacy)으로 보여 줌 */
 export const CONTACT_EMAIL = 'kyomdev@gmail.com'
 export const SUPPORT_URL = 'https://evflowkr.app/support'
-export const PRIVACY_URL = 'https://evflowkr.app/privacy'
 
 /** 웹 페이지를 앱 안 Safari 화면으로 열어서, 닫으면 바로 앱으로 돌아옴 */
 export async function openWebPage(url: string) {
