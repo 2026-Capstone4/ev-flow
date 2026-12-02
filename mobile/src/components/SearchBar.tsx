@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react-native'
+import { Search, SlidersHorizontal } from 'lucide-react-native'
 import { Pressable, View } from 'react-native'
 import { Text } from './Text'
 import { COLORS } from '@ev-flow/core/lib/theme'
@@ -7,9 +7,9 @@ import { createShadow } from '../lib/shadow'
 type SearchBarProps = {
   onSearchPress: () => void
   onFilterPress: () => void
-  /** 적용 중인 필터 조건 수. 0이면 숫자를 숨김 */
+  /** 적용 중인 필터 조건 수. 0이면 숫자 배지를 숨김 */
   activeFilterCount: number
-  /** 필터 패널이 열려 있는지. 열려 있으면 필터 버튼을 눌린 모양으로 */
+  /** 필터 패널이 열려 있는지. 열려 있으면 필터 버튼을 회색 배경으로 */
   isFilterOpen: boolean
 }
 
@@ -31,20 +31,25 @@ export function SearchBar({
         className="min-w-0 flex-1 flex-row items-center gap-2 py-4 pl-4"
       >
         <Search size={20} strokeWidth={2} color={COLORS['text-secondary']} />
-        <Text numberOfLines={1} className="flex-1 font-sans text-[17px] text-text-secondary">
+        <Text numberOfLines={1} className="flex-1 font-medium text-[17px] text-text-secondary">
           충전소 이름 · 주소 검색
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={activeFilterCount > 0 ? `필터, ${activeFilterCount}개 적용 중` : '필터'}
         accessibilityState={{ expanded: isFilterOpen }}
         onPress={onFilterPress}
         hitSlop={4}
-        className={`mx-2 rounded-sm px-2.5 py-2 ${isFilterOpen ? 'bg-brand-primary-bg' : ''}`}
+        className={`mx-2 rounded-sm p-2 ${isFilterOpen ? 'bg-bg-subtle' : ''}`}
       >
-        <Text className="font-bold text-[16px] text-brand-primary">
-          필터{activeFilterCount > 0 && ` ${activeFilterCount}`}
-        </Text>
+        <SlidersHorizontal size={22} strokeWidth={2} color={COLORS['text-primary']} />
+        {/* 적용 중인 조건 수는 아이콘 오른쪽 위 작은 배지로 */}
+        {activeFilterCount > 0 && (
+          <View className="absolute top-0.5 right-0.5 h-4 min-w-4 items-center justify-center rounded-full bg-text-primary px-1">
+            <Text className="font-bold text-[10px] text-text-on-brand">{activeFilterCount}</Text>
+          </View>
+        )}
       </Pressable>
     </View>
   )

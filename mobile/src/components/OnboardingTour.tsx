@@ -541,7 +541,7 @@ function StepContent({ step, hasHole }: StepContentProps) {
           <Text className="font-semibold text-[14px] text-brand-primary">{step.body}</Text>
         </View>
       ) : (
-        <KoreanText className="text-center font-sans text-[15px] leading-relaxed text-text-secondary">
+        <KoreanText className="text-center font-medium text-[15px] leading-relaxed text-text-secondary">
           {step.body}
         </KoreanText>
       )}
@@ -587,7 +587,7 @@ function ExampleBox({ step }: { step: TourStep }) {
                   {text}
                 </KoreanText>
                 {note && (
-                  <KoreanText className="font-sans text-[12px] text-text-secondary">
+                  <KoreanText className="font-medium text-[12px] text-text-secondary">
                     {note}
                   </KoreanText>
                 )}

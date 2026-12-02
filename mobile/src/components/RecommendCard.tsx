@@ -68,7 +68,7 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
         )}
       </View>
       {/* 아래 추천 이유 글과 시작 위치를 맞추려고 같은 좌우 여백(px-3)을 줌 */}
-      <Text numberOfLines={1} className="w-full px-3 font-sans text-[15px] text-text-primary">
+      <Text numberOfLines={1} className="w-full px-3 font-medium text-[15px] text-text-primary">
         {summary}
       </Text>
       <View className="w-full rounded-sm bg-brand-primary-bg px-3 py-2">

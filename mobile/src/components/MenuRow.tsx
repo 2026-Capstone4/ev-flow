@@ -43,7 +43,7 @@ export function MenuRow({ label, value, onPress, isFirst = false }: MenuRowProps
       <Text className="flex-1 font-medium text-[16px] text-text-primary">{label}</Text>
       {/* 값이 있으면 값만, 누를 수 있는 줄이면 화살표를 붙임 */}
       {value !== undefined ? (
-        <Text className="font-sans text-[16px] text-text-secondary">{value}</Text>
+        <Text className="font-medium text-[16px] text-text-secondary">{value}</Text>
       ) : (
         onPress && <ChevronRight size={20} strokeWidth={2} color={COLORS['text-secondary']} />
       )}

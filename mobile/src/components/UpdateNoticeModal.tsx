@@ -50,7 +50,7 @@ export function UpdateNoticeModal({
             >
               {notice.title}
             </KoreanText>
-            <KoreanText className="text-center font-sans text-[15px] leading-relaxed text-text-secondary">
+            <KoreanText className="text-center font-medium text-[15px] leading-relaxed text-text-secondary">
               {notice.message}
             </KoreanText>
             {/* 지금 버전과 새 버전을 흰 알약 배지로 보여 줘서 무엇이 바뀌는지 짐작하게 함 */}
