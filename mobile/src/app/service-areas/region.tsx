@@ -30,7 +30,7 @@ export default function ServiceAreaRegionScreen() {
           <Text className="font-bold text-[22px] text-text-primary">{title}</Text>
           {/* 휴게소 수 · 사용 가능 수는 목록을 받은 뒤에만 */}
           {areaCount !== undefined && (
-            <Text className="font-sans text-[14px] text-text-secondary">
+            <Text className="font-medium text-[14px] text-text-secondary">
               휴게소 {areaCount}곳 · 사용 가능 {availableChargers}기
             </Text>
           )}
@@ -49,7 +49,7 @@ export default function ServiceAreaRegionScreen() {
               <View className="flex-row items-center gap-2 px-1 pt-2">
                 <RouteBadge routeNo={section.routeNo} />
                 <Text className="font-bold text-[16px] text-text-primary">{section.title}</Text>
-                <Text className="font-sans text-[14px] text-text-secondary">
+                <Text className="font-medium text-[14px] text-text-secondary">
                   {section.areas.length}곳
                 </Text>
               </View>
@@ -72,7 +72,7 @@ export default function ServiceAreaRegionScreen() {
         ) : loadState === 'loading' ? (
           <View className="h-[240px] rounded-lg bg-bg-page" />
         ) : (
-          <Text className="py-12 text-center font-sans text-sm text-text-secondary">
+          <Text className="py-12 text-center font-medium text-sm text-text-secondary">
             {loadState === 'error'
               ? '휴게소 정보를 불러오지 못했습니다'
               : '이 지역에는 휴게소가 없습니다'}

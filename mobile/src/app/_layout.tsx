@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { queryClient, setupQueryManagers } from '../app-setup/queryClient'
 import { ScreenActiveLayout } from '../app-setup/ScreenActiveLayout'
+import { useScreenTracking } from '../lib/analytics'
 import { API_BASE_URL, DEMO_LOCATION } from '../lib/config'
 
 // 첫 요청 전에 API 주소를 앱용 절대 URL로 바꾸고, 앱 상태 · 네트워크를 쿼리에 연결함
@@ -18,6 +19,8 @@ setupQueryManagers()
 
 // 모든 화면을 감싸는 최상위 레이아웃. 쿼리 · 지도 시점 상태를 화면 사이에 공유함
 export default function RootLayout() {
+  // 화면 이동을 리텐션 분석용으로 남김 (EXPO_PUBLIC_POSTHOG_KEY가 없으면 아무것도 안 함)
+  useScreenTracking()
   return (
     // 추천 시트(@gorhom/bottom-sheet)의 끌기 제스처가 동작하려면 앱 전체를 감싸야 함
     <GestureHandlerRootView style={{ flex: 1 }}>

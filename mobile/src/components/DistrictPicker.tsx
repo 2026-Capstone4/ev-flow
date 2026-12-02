@@ -83,7 +83,7 @@ export function DistrictPicker({ value, districts, onChange }: DistrictPickerPro
                     </Text>
                     {/* 확인 불가 충전기가 있는 구만 대수를 보여 줌 */}
                     {item.count > 0 && (
-                      <Text className="font-sans text-[14px] text-text-secondary">
+                      <Text className="font-medium text-[14px] text-text-secondary">
                         확인 불가 {item.count}기
                       </Text>
                     )}

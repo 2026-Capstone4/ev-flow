@@ -251,7 +251,7 @@ export function RecommendSheet({
             style={{ minHeight: RECOMMEND_CARD_HEIGHT }}
             className="w-full items-center justify-center rounded-lg bg-bg-subtle px-4 py-3"
           >
-            <Text className="text-center font-sans text-sm text-text-secondary">
+            <Text className="text-center font-medium text-sm text-text-secondary">
               {RECOMMEND_MESSAGE[recommendState]}
             </Text>
           </View>
@@ -271,7 +271,7 @@ export function RecommendSheet({
             ))}
             {/* 후보가 3곳 미만이면 짧은 배열로 옴 (UC-U06 E1) */}
             {recommendations.length < 3 && (
-              <Text className="text-center font-sans text-[14px] text-text-secondary">
+              <Text className="text-center font-medium text-[14px] text-text-secondary">
                 조건에 맞는 후보가 {recommendations.length}곳뿐이에요
               </Text>
             )}

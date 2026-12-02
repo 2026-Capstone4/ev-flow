@@ -31,11 +31,15 @@ export default function ServiceAreaDetailScreen() {
   // 고른 지도 앱으로 휴게소까지 자동차 길찾기를 엶. 버튼은 serviceArea가 있을 때만 보여 없으면 아무것도 안 함
   const openRoute = (app: MapApp) => {
     if (!serviceArea) return
-    void openMapCarRoute(app, {
-      lat: serviceArea.lat,
-      lng: serviceArea.lng,
-      name: serviceArea.name,
-    })
+    void openMapCarRoute(
+      app,
+      {
+        lat: serviceArea.lat,
+        lng: serviceArea.lng,
+        name: serviceArea.name,
+      },
+      'service_area',
+    )
   }
 
   return (
@@ -50,7 +54,7 @@ export default function ServiceAreaDetailScreen() {
           <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 pt-2 pb-8">
             <View className="items-start gap-1.5">
               <Text className="font-bold text-[22px] text-text-primary">{serviceArea.name}</Text>
-              <Text className="font-sans text-sm text-text-secondary">
+              <Text className="font-medium text-sm text-text-secondary">
                 {serviceArea.routeName ?? '노선 미확인'} · 급속 {serviceArea.totalChargers}기
               </Text>
               <UpdateStatus updatedAt={updatedAt} isError={isError} />
@@ -60,7 +64,7 @@ export default function ServiceAreaDetailScreen() {
               <View className="pt-px">
                 <Info size={16} strokeWidth={2} color={COLORS['text-secondary']} />
               </View>
-              <KoreanText className="flex-1 font-sans text-[14px] text-text-secondary">
+              <KoreanText className="flex-1 font-medium text-[14px] text-text-secondary">
                 휴게소는 현재 충전기 현황만 보여줘요. 혼잡 예측과 예상 대기는 도심 충전소에서만
                 제공해요.
               </KoreanText>
@@ -84,7 +88,7 @@ export default function ServiceAreaDetailScreen() {
                 >
                   {serviceArea.availableChargers}대
                 </Text>
-                <Text className="font-sans text-base text-text-secondary">
+                <Text className="font-medium text-base text-text-secondary">
                   {' '}
                   / 급속 {serviceArea.totalChargers}기
                 </Text>
@@ -137,7 +141,7 @@ export default function ServiceAreaDetailScreen() {
         </>
       ) : isNotFound || isError ? (
         <View className="flex-1 items-center justify-center">
-          <Text className="font-sans text-sm text-text-secondary">
+          <Text className="font-medium text-sm text-text-secondary">
             {isNotFound ? '휴게소를 찾을 수 없습니다' : '휴게소 정보를 불러오지 못했습니다'}
           </Text>
         </View>

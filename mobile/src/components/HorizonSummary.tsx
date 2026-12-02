@@ -27,7 +27,7 @@ type HorizonSummaryProps = {
 
 /** 설명 줄 배열을 문장마다 줄을 나눠 그림 */
 function NoteLines({ lines }: { lines: string[] }) {
-  return <Text className="font-sans text-[14px] text-text-secondary">{lines.join('\n')}</Text>
+  return <Text className="font-medium text-[14px] text-text-secondary">{lines.join('\n')}</Text>
 }
 
 /** 상세 화면 혼잡 예측 칸 아래 설명. 지금은 사용 가능 대수, 15 · 30분 후는 예상 대기나 예상 혼잡 (웹 HorizonSummary와 같음) */

@@ -53,7 +53,7 @@ export default function StationDetailScreen() {
           <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 pt-2 pb-6">
             <View className="gap-1.5">
               <Text className="font-bold text-[22px] text-text-primary">{station.name}</Text>
-              <Text className="font-sans text-sm text-text-secondary">
+              <Text className="font-medium text-sm text-text-secondary">
                 {station.address} · 급속 {station.totalChargers}기
               </Text>
               <View className="flex-row flex-wrap items-center gap-2">
@@ -139,7 +139,7 @@ export default function StationDetailScreen() {
         </>
       ) : isNotFound || isError ? (
         <View className="flex-1 items-center justify-center">
-          <Text className="font-sans text-sm text-text-secondary">
+          <Text className="font-medium text-sm text-text-secondary">
             {isNotFound ? '충전소를 찾을 수 없습니다' : '충전소 정보를 불러오지 못했습니다'}
           </Text>
         </View>

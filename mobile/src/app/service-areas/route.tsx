@@ -51,7 +51,7 @@ export default function ServiceAreaRouteScreen() {
           </View>
           {/* 노선 전체(두 방향 합계) 숫자는 목록을 받은 뒤에만 */}
           {areaCount !== undefined && (
-            <Text className="font-sans text-[14px] text-text-secondary">
+            <Text className="font-medium text-[14px] text-text-secondary">
               휴게소 {areaCount}곳 · 사용 가능 {availableChargers}기
             </Text>
           )}
@@ -72,7 +72,7 @@ export default function ServiceAreaRouteScreen() {
           </Text>
         </View>
         {heading && origin && (
-          <Text className="px-1 font-sans text-[14px] text-text-secondary">
+          <Text className="px-1 font-medium text-[14px] text-text-secondary">
             {origin} → {heading} 순서
           </Text>
         )}
@@ -97,7 +97,7 @@ export default function ServiceAreaRouteScreen() {
         ) : loadState === 'loading' ? (
           <View className="h-[240px] rounded-lg bg-bg-page" />
         ) : (
-          <Text className="py-12 text-center font-sans text-sm text-text-secondary">
+          <Text className="py-12 text-center font-medium text-sm text-text-secondary">
             {loadState === 'error'
               ? '휴게소 정보를 불러오지 못했습니다'
               : '이 노선에는 휴게소가 없습니다'}
