@@ -31,11 +31,15 @@ export default function ServiceAreaDetailScreen() {
   // 고른 지도 앱으로 휴게소까지 자동차 길찾기를 엶. 버튼은 serviceArea가 있을 때만 보여 없으면 아무것도 안 함
   const openRoute = (app: MapApp) => {
     if (!serviceArea) return
-    void openMapCarRoute(app, {
-      lat: serviceArea.lat,
-      lng: serviceArea.lng,
-      name: serviceArea.name,
-    })
+    void openMapCarRoute(
+      app,
+      {
+        lat: serviceArea.lat,
+        lng: serviceArea.lng,
+        name: serviceArea.name,
+      },
+      'service_area',
+    )
   }
 
   return (

@@ -248,10 +248,16 @@ export default function RouteScreen() {
             {/* 경로를 찾는 동안은 안내 버튼 자리에 진행 중 표시 */}
             {route && destination ? (
               <View className="flex-row gap-2">
-                <Button className="flex-1" onPress={() => openMapCarRoute('naver', destination)}>
+                <Button
+                  className="flex-1"
+                  onPress={() => openMapCarRoute('naver', destination, 'station')}
+                >
                   네이버 지도로 안내
                 </Button>
-                <Button className="flex-1" onPress={() => openMapCarRoute('kakao', destination)}>
+                <Button
+                  className="flex-1"
+                  onPress={() => openMapCarRoute('kakao', destination, 'station')}
+                >
                   카카오맵으로 안내
                 </Button>
               </View>
