@@ -32,12 +32,15 @@ export function StationFilterOptions({ filters, onChange }: StationFilterOptions
   // 바뀐 항목만 받아 나머지 조건은 그대로 두고 넘김
   const update = (next: Partial<RecommendationFilters>) => onChange({ ...filters, ...next })
   // 커넥터는 여러 개 고를 수 있어서 이미 골랐으면 빼고, 아니면 더함
-  const toggleConnector = (type: ConnectorType) =>
+  // 같은 선택이 늘 같은 배열이 되게 칩 순서(CONNECTOR_OPTIONS)대로 다시 담음
+  const toggleConnector = (type: ConnectorType) => {
+    const isSelected = filters.connectorTypes.includes(type)
     update({
-      connectorTypes: filters.connectorTypes.includes(type)
-        ? filters.connectorTypes.filter((t) => t !== type)
-        : [...filters.connectorTypes, type],
+      connectorTypes: CONNECTOR_OPTIONS.filter((option) =>
+        option === type ? !isSelected : filters.connectorTypes.includes(option),
+      ),
     })
+  }
 
   return (
     <>
