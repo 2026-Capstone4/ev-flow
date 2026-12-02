@@ -1,11 +1,11 @@
-import { type ComponentType, Fragment, type ReactNode, useEffect, useState } from 'react'
+import { type ComponentType, useEffect, useState } from 'react'
 import { Modal, Pressable, View } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
+  useAnimatedProps,
   withRepeat,
   withSequence,
-  useAnimatedProps,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
@@ -14,30 +14,25 @@ import Svg, { Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLORS } from '@ev-flow/core/lib/theme'
 import type { Recommendation } from '@ev-flow/core/types/station'
+import { TOUR_COLORS } from '../lib/tourColors'
 import type { TourRect } from '../lib/tourTargets'
 import { createShadow } from '../lib/shadow'
-import { Button } from './Button'
 import { KoreanText } from './KoreanText'
 import { Text } from './Text'
 
 export type TourStep = {
-  /** 아이콘 컴포넌트. lucide 아이콘이나 같은 모양(size · color)을 받는 앱 로고 */
-  icon: ComponentType<{ size?: number; color?: string }>
+  /** 제목 앞에 붙는 작은 아이콘. 화면을 짚는 장에서만 보이고, 첫 장(소개)은 쓰지 않음 */
+  icon?: ComponentType<{ size?: number; color?: string }>
   title: string
-  body: string
-  /** 지도 숫자 마커를 흉내 낸 예시 한 줄. 마커 모양 옆에 뜻을 적음 */
-  markerExample?: { text: string; className: string; caption: string }
-  /** body 아래에 아이콘과 함께 한 줄씩 보여 주는 핵심 기능 */
+  /** 범례 아래에 붙는 설명 문장. 없으면 그리지 않음 */
+  body?: string
+  /** 아이콘과 함께 한 줄씩 보여 주는 핵심 기능 */
   points?: {
     icon: ComponentType<{ size?: number; color?: string }>
     text: string
-    /** 글 아래 작은 회색 덧붙임. 기능이 지원되는 범위 같은 단서를 적음 */
-    note?: string
   }[]
-  /** 색 범례. 지도 마커 색과 같음 */
-  legend?: { label: string; className: string }[]
-  /** 서비스 이름을 크게 보여 주는 첫 장. 아이콘 · 제목을 키우고 제목을 브랜드 색으로 씀 */
-  isIntro?: boolean
+  /** 색 범례. 점을 지도 마커 색과 같게 칠해 크게 보여 줌 (클래스는 Tailwind가 찾게 글자 그대로 씀) */
+  legend?: { label: string; dotClassName: string }[]
   /** 화면에서 밝게 뚫어 짚을 칸을 잼. 없거나 null이면 가운데 카드만 보여 줌 */
   measure?: () => Promise<TourRect | null>
   /** 뚫은 칸의 모서리 둥글기. 짚는 요소의 모서리와 같게 둠 */
@@ -94,12 +89,15 @@ const RING_SPREAD = 8
 /** 테두리 두께. 칸 바깥쪽에 붙여 그려 짚은 요소를 가리지 않음 */
 const RING_WIDTH = 2
 
-/** 어둡게 덮는 정도. 짚은 칸이 잘 보이게 예전 안내 창(40%)보다 조금 진하게 둠 */
-const DIM_OPACITY = 0.55
+/** 어둡게 덮는 정도. 짚은 칸과 안내 카드가 더 도드라지게 0.55에서 0.75로 진하게 둠 */
+const DIM_OPACITY = 0.75
+
+/** 네이비 안내 카드 위의 아이콘 색. tour-ink 클래스와 같은 값 (아이콘은 클래스 대신 색 값을 받음) */
+const TOUR_INK = TOUR_COLORS['tour-ink']
 
 /**
- * 안내 카드 바탕색. 흰 지도 화면 위에서 안내 카드인 게 드러나게 아주 연한 파스텔 파랑을 씀
- * brand-primary-bg(#eff6ff)보다 옅어서, 카드 안의 아이콘 원 · 이전 버튼은 흰색으로 바꿔 구분함
+ * 업데이트 안내 창 바탕색. 흰 지도 화면 위에서 안내 창인 게 드러나게 아주 연한 파스텔 파랑을 씀
+ * 첫 방문 안내 카드는 이 색 대신 어두운 네이비(tailwind 설정의 tour-card)를 씀
  */
 export const CARD_BG = '#f5f8ff'
 
@@ -164,7 +162,7 @@ type OnboardingTourProps = {
 
 /**
  * 처음 들어온 사용자에게 실제 화면을 한 곳씩 짚으며 사용법을 보여 주는 안내
- * 화면 전체를 어둡게 덮고 짚을 칸만 뚫은 뒤, 그 위나 아래에 설명 카드를 띄움. 뚫린 칸을 눌러도 다음으로 넘어감
+ * 화면 전체를 어둡게 덮고 짚을 칸만 뚫은 뒤, 칸 둘레에 퍼지는 테두리를 그리고 그 위나 아래에 설명 카드를 띄움. 화면 어디를 탭해도 다음으로 넘어감
  */
 export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   const insets = useSafeAreaInsets()
@@ -348,51 +346,42 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
       <View
         onLayout={onLayout && ((event) => onLayout(event.nativeEvent.layout.height))}
         accessibilityViewIsModal
-        style={[CARD_SHADOW, { backgroundColor: CARD_BG }]}
-        className="w-full max-w-[360px] gap-4 rounded-lg p-5"
+        style={CARD_SHADOW}
+        className="w-full max-w-[360px] gap-4 rounded-lg border border-white/10 bg-tour-card p-5"
       >
-        <View className="min-h-[20px] flex-row items-center justify-between">
-          <Text className="font-medium text-[14px] text-text-secondary">
-            {index + 1} / {steps.length}
-          </Text>
-          {/* 마지막 장에서는 시작하기 버튼과 같은 일이라 건너뛰기를 숨김 */}
-          {!isLast && (
-            <Pressable accessibilityRole="button" onPress={onClose} hitSlop={8}>
-              <Text className="font-medium text-[14px] text-text-secondary">건너뛰기</Text>
-            </Pressable>
-          )}
-        </View>
+        {/* 건너뛰기는 오른쪽 위 모서리에 작은 글씨로 띄워, 제목 위에 따로 줄을 두지 않음
+            마지막 장에서는 탭하면 바로 닫혀 건너뛰기와 같은 일이라 숨김 */}
+        {!isLast && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            hitSlop={12}
+            style={{ position: 'absolute', top: 12, right: 12, zIndex: 1 }}
+          >
+            <Text className="font-medium text-[12px] text-tour-ink/70">건너뛰기</Text>
+          </Pressable>
+        )}
 
-        <StepContent step={steps[index]} hasHole={hasHole} />
-
-        {/* 지금 몇 번째 장인지 점으로 표시. 지금 장만 길고 진한 색 */}
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="flex-row justify-center gap-1.5"
-        >
-          {steps.map((item, dotIndex) => (
-            <View
-              key={item.title}
-              className={`h-1.5 rounded-full ${
-                dotIndex === index ? 'w-4 bg-brand-primary' : 'w-1.5 bg-border-default'
-              }`}
+        {/* 본문의 왼쪽 절반을 탭하면 이전 장, 오른쪽 절반을 탭하면 다음 장
+            투명한 두 칸을 본문 위에 덮어, 글자 · 아이콘 어디를 눌러도 위치로만 가림 */}
+        <View>
+          <StepContent step={steps[index]} hasHole={hasHole} />
+          <View className="absolute inset-0 flex-row">
+            {/* 스크린리더에서는 두 칸을 이전 장 · 다음 장 버튼으로 읽어, 탭 위치를 몰라도 장을 넘기고 마지막 장에서 안내를 닫을 수 있게 함
+                첫 장은 돌아갈 곳이 없어 이전 칸을 스크린리더에서 숨김 */}
+            <Pressable
+              accessible={index > 0}
+              accessibilityRole="button"
+              accessibilityLabel="이전 장"
+              onPress={handlePrev}
+              className="flex-1"
             />
-          ))}
-        </View>
-
-        {/* 버튼을 flex: 1 칸으로 감싸 두 버튼이 글자 길이와 상관없이 절반씩 같은 폭이 되게 함 */}
-        <View className="flex-row gap-2">
-          {/* 첫 장에서는 돌아갈 곳이 없어 이전 버튼을 숨김 */}
-          {index > 0 && (
-            <View style={{ flex: 1 }}>
-              <Button variant="surface" onPress={handlePrev}>
-                이전
-              </Button>
-            </View>
-          )}
-          <View style={{ flex: 1 }}>
-            <Button onPress={handleNext}>{isLast ? '시작하기' : '다음'}</Button>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isLast ? '안내 닫기' : '다음 장'}
+              onPress={handleNext}
+              className="flex-1"
+            />
           </View>
         </View>
       </View>
@@ -400,8 +389,8 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   }
 
   return (
-    // 바깥을 눌러도 닫히지 않음 (예전 안내 창과 같음). Android 뒤로 가기(onRequestClose)도 아무 일 안 함
-    // 닫으면 위치 권한까지 바로 묻게 되어서, 건너뛰기 · 시작하기로만 닫음
+    // 바깥을 탭하면 다음 장으로 넘어감. Android 뒤로 가기(onRequestClose)는 아무 일 안 함 (예전 안내 창과 같음)
+    // 닫으면 위치 권한까지 바로 묻게 되어서, 건너뛰기나 마지막 장 탭으로만 닫음
     // statusBarTranslucent · navigationBarTranslucent로 상태 표시줄 · 하단 바 칸까지 창을 넓혀 지도 홈과 좌표를 맞춤
     <Modal
       transparent
@@ -412,6 +401,9 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
     >
       <View
         className="flex-1"
+        // 카드 밖 어디를 탭해도 다음 장. 카드 본문 · 건너뛰기처럼 더 안쪽 요소가 먼저 받으면 그쪽이 처리함
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={handleNext}
         onLayout={(event) => {
           const { width, height } = event.nativeEvent.layout
           screenWidth.set(width)
@@ -498,50 +490,44 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
 
 type StepContentProps = {
   step: TourStep
-  /** 화면을 짚는 장인지. 짚는 장은 큰 아이콘 대신 제목 옆에 작은 아이콘을 붙여 카드를 작게 둠 */
+  /** 화면을 짚는 장인지. 짚는 장은 제목 옆에 작은 아이콘을 붙임 */
   hasHole: boolean
 }
 
-/** 안내 한 장의 아이콘 · 제목 · 설명 · 예시 칸 */
+/** 안내 한 장의 제목 · 설명 · 범례 · 예시 칸 */
 function StepContent({ step, hasHole }: StepContentProps) {
   const Icon = step.icon
   return (
-    // 첫 장은 위아래 여백을 조금 더 둠
-    <View className={`items-center gap-3 ${step.isIntro ? 'py-2' : ''}`}>
-      {/* 화면을 짚지 않는 장만 큰 아이콘 원을 그림. 첫 장은 더 크게. 원은 파스텔 카드 위에서 보이게 흰색 */}
-      {!hasHole && (
-        <View
-          className={`items-center justify-center rounded-full bg-bg-page ${
-            step.isIntro ? 'size-20' : 'size-14'
-          }`}
-        >
-          <Icon size={step.isIntro ? 40 : 28} color={COLORS['brand-primary']} />
-        </View>
-      )}
+    <View className="items-center gap-3">
       {/* 짚는 장은 제목 앞에 작은 아이콘을 붙여 장마다 무엇을 말하는지 먼저 보이게 함 */}
-      <View className="flex-row items-center justify-center gap-2">
-        {hasHole && (
-          <View className="size-7 items-center justify-center rounded-full bg-bg-page">
-            <Icon size={15} color={COLORS['brand-primary']} />
+      <View className="flex-row items-center justify-center gap-2 px-10">
+        {hasHole && Icon && (
+          <View className="size-7 items-center justify-center rounded-full bg-tour-ink/10">
+            <Icon size={15} color={TOUR_INK} />
           </View>
         )}
-        {/* 첫 장은 서비스 이름이라 크게 브랜드 색으로, 나머지 장은 기본 제목 크기로 씀 */}
         <KoreanText
           accessibilityRole="header"
-          className={`shrink text-center font-bold ${
-            step.isIntro ? 'text-[28px] text-brand-primary' : 'text-[18px] text-text-primary'
-          }`}
+          className="shrink text-center font-bold text-[22px] text-tour-ink"
         >
           {step.title}
         </KoreanText>
       </View>
-      {/* 첫 장은 body가 한 줄 소개라 흰 알약 배지로, 나머지 장은 설명 문단으로 씀. \n에서 줄을 바꿈 */}
-      {step.isIntro ? (
-        <View className="rounded-full bg-bg-page px-3 py-1">
-          <Text className="font-semibold text-[14px] text-brand-primary">{step.body}</Text>
+      {/* 범례가 있으면 마커 색 점과 이름을 크게 한 줄로 놓음
+          어두운 바탕에서 점 경계가 잘 보이게 흰 테두리를 두르고, 이름은 한 색(tour-ink)으로 씀 */}
+      {step.legend && (
+        <View className="mt-1 w-full flex-row justify-around">
+          {step.legend.map(({ label, dotClassName }) => (
+            <View key={label} className="items-center gap-2">
+              <View className={`size-7 rounded-full border-2 border-white ${dotClassName}`} />
+              <Text className="font-bold text-[20px] text-tour-ink">{label}</Text>
+            </View>
+          ))}
         </View>
-      ) : (
-        <KoreanText className="text-center font-sans text-[15px] leading-relaxed text-text-secondary">
+      )}
+      {/* 설명이 있으면 범례 바로 아래에 범례보다 덜 눈에 띄게 씀. \n에서 줄을 바꿈 */}
+      {step.body && (
+        <KoreanText className="mt-1 text-center font-medium text-[18px] leading-[26px] text-tour-ink/80">
           {step.body}
         </KoreanText>
       )}
@@ -550,80 +536,19 @@ function StepContent({ step, hasHole }: StepContentProps) {
   )
 }
 
-/** 마커 예시 · 핵심 기능 · 범례를 흰 칸 하나에 묶고 사이에 가는 선을 그음. 셋 다 없으면 그리지 않음 */
+/** 핵심 기능을 반투명 칸 안에 아이콘과 함께 한 줄씩 보여 줌. 없으면 그리지 않음 */
 function ExampleBox({ step }: { step: TourStep }) {
-  const sections: { key: string; node: ReactNode }[] = []
-  // 마커 예시가 있으면 지도 마커처럼 생긴 알약 옆에 뜻을 적음
-  if (step.markerExample) {
-    const { text, className, caption } = step.markerExample
-    sections.push({
-      key: 'marker',
-      node: (
-        <View className="flex-row items-center gap-3">
-          <View className={`min-w-[44px] items-center rounded-full px-2.5 py-1 ${className}`}>
-            <Text className="font-bold text-[14px] text-text-on-brand">{text}</Text>
-          </View>
-          <KoreanText className="flex-1 font-medium text-[15px] text-text-primary">
-            {caption}
-          </KoreanText>
-        </View>
-      ),
-    })
-  }
-  // 핵심 기능이 있으면 아이콘 + 한 줄씩 왼쪽 정렬로. 문단보다 한눈에 읽힘
-  if (step.points) {
-    sections.push({
-      key: 'points',
-      node: (
-        <View className="gap-3">
-          {step.points.map(({ icon: PointIcon, text, note }) => (
-            <View key={text} className="flex-row items-center gap-3">
-              <View className="size-8 items-center justify-center rounded-full bg-brand-primary-bg">
-                <PointIcon size={16} color={COLORS['brand-primary']} />
-              </View>
-              {/* 덧붙임이 있으면 글 바로 아래에 작은 회색 글씨로 붙여, 어느 기능의 단서인지 바로 보이게 함 */}
-              <View className="flex-1 gap-0.5">
-                <KoreanText className="font-medium text-[15px] text-text-primary">
-                  {text}
-                </KoreanText>
-                {note && (
-                  <KoreanText className="font-sans text-[12px] text-text-secondary">
-                    {note}
-                  </KoreanText>
-                )}
-              </View>
-            </View>
-          ))}
-        </View>
-      ),
-    })
-  }
-  // 범례가 있으면 색 점과 이름을 한 줄에 고르게 놓음
-  if (step.legend) {
-    sections.push({
-      key: 'legend',
-      node: (
-        <View className="flex-row flex-wrap justify-around gap-2">
-          {step.legend.map(({ label, className }) => (
-            <View key={label} className="flex-row items-center gap-1.5">
-              <View className={`size-3 rounded-full ${className}`} />
-              <Text className="font-semibold text-[15px] text-text-primary">{label}</Text>
-            </View>
-          ))}
-        </View>
-      ),
-    })
-  }
-  // 보여 줄 것이 없으면 칸도 그리지 않음
-  if (sections.length === 0) return null
+  // 보여 줄 기능이 없으면 칸도 그리지 않음
+  if (!step.points) return null
   return (
-    <View className="mt-1 w-full gap-3 rounded-md bg-bg-page px-4 py-3.5">
-      {sections.map(({ key, node }, index) => (
-        <Fragment key={key}>
-          {/* 둘째 묶음부터 위에 가는 선을 그어 나눔 */}
-          {index > 0 && <View className="h-px bg-border-default" />}
-          {node}
-        </Fragment>
+    <View className="mt-1 w-full gap-3.5 rounded-md bg-white/10 px-4 py-4">
+      {step.points.map(({ icon: PointIcon, text }) => (
+        <View key={text} className="flex-row items-center gap-3">
+          <View className="size-9 items-center justify-center rounded-full bg-tour-ink/10">
+            <PointIcon size={18} color={TOUR_INK} />
+          </View>
+          <KoreanText className="flex-1 font-semibold text-[18px] text-tour-ink">{text}</KoreanText>
+        </View>
       ))}
     </View>
   )
