@@ -10,7 +10,7 @@ const EFFECTIVE_DATE = '2026년 12월 2일'
 export default function PrivacyScreen() {
   return (
     <SubPageLayout title="개인정보 처리방침">
-      <Text className="font-sans text-sm leading-[21px] text-text-secondary">
+      <Text className="font-medium text-sm leading-[21px] text-text-secondary">
         팀 flow는 EV Flow 앱 · 웹(evflowkr.app)을 운영하면서 아래처럼 개인정보를 처리해요.{'\n'}
         회원가입이 없고, 서비스에 꼭 필요한 정보만 사용해요.
       </Text>

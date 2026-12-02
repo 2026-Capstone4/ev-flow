@@ -176,10 +176,10 @@ export default function RouteScreen() {
         {station ? (
           <View className="gap-1">
             <Text className="font-bold text-lg text-text-primary">{station.name}</Text>
-            <Text className="font-sans text-[14px] text-text-secondary">{station.address}</Text>
+            <Text className="font-medium text-[14px] text-text-secondary">{station.address}</Text>
           </View>
         ) : isStationError ? (
-          <Text className="font-sans text-sm text-text-secondary">
+          <Text className="font-medium text-sm text-text-secondary">
             충전소 정보를 불러오지 못했습니다
           </Text>
         ) : (
@@ -196,7 +196,7 @@ export default function RouteScreen() {
               <View className="mt-px">
                 <TriangleAlert size={16} strokeWidth={2} color={COLORS['status-warning']} />
               </View>
-              <KoreanText className="flex-1 font-sans text-[14px] text-status-warning">
+              <KoreanText className="flex-1 font-medium text-[14px] text-status-warning">
                 {/* 경로 없음 · 호출 제한 · 그 밖의 오류 순으로 안내를 고름 */}
                 {isRouteUnavailable
                   ? '경로를 찾을 수 없어요. 다른 충전소를 선택해 주세요.'
@@ -241,7 +241,7 @@ export default function RouteScreen() {
                 )}
               </View>
               {/* 경로 출처. 받기 전에도 한 줄 자리를 잡아 다 받았을 때 시트 높이가 튀지 않게 함 */}
-              <Text className="text-right font-sans text-[12px] text-text-secondary">
+              <Text className="text-right font-medium text-[12px] text-text-secondary">
                 {providerLabel ? `경로 정보: ${providerLabel}` : ' '}
               </Text>
             </View>
@@ -294,7 +294,7 @@ function SummaryTile({ value, label }: { value: string | null; label: string }) 
           {value}
         </Text>
       )}
-      <Text numberOfLines={1} className="font-sans text-xs text-text-secondary">
+      <Text numberOfLines={1} className="font-medium text-xs text-text-secondary">
         {label}
       </Text>
     </View>

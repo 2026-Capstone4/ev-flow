@@ -63,7 +63,7 @@ export default function ServiceAreaListScreen() {
     >
       <View className="gap-0.5">
         <Text className="font-bold text-[22px] text-text-primary">고속도로 휴게소</Text>
-        <Text className="font-sans text-[14px] text-text-secondary">
+        <Text className="font-medium text-[14px] text-text-secondary">
           전국{totalCount !== undefined && ` ${totalCount}곳`} · 현재 충전기 현황
         </Text>
       </View>
@@ -174,7 +174,7 @@ export default function ServiceAreaListScreen() {
         // 받아 올 목록(노선 30여 줄 · 지역 17줄)은 늘 화면보다 길어서, 빈 패널도 화면 높이만큼 잡아 화면 아래까지 채움
         <View style={{ height: windowHeight }} className="rounded-lg bg-bg-page" />
       ) : (
-        <Text className="py-12 text-center font-sans text-sm text-text-secondary">
+        <Text className="py-12 text-center font-medium text-sm text-text-secondary">
           {loadState === 'error' ? '휴게소 정보를 불러오지 못했습니다' : '휴게소가 없습니다'}
         </Text>
       )}
@@ -210,13 +210,13 @@ function GroupRow({ badge, title, subtitle, count, isFirst, onPress }: GroupRowP
         <Text className="font-bold text-base text-text-primary">{title}</Text>
         {/* 작은 설명이 있을 때만 이름 옆에 */}
         {subtitle && (
-          <Text className="font-sans text-[14px] text-text-secondary">
+          <Text className="font-medium text-[14px] text-text-secondary">
             {'  '}
             {subtitle}
           </Text>
         )}
       </Text>
-      <Text className="font-sans text-sm text-text-secondary">{count}곳</Text>
+      <Text className="font-medium text-sm text-text-secondary">{count}곳</Text>
       <ChevronRight size={18} strokeWidth={2} color={COLORS['text-secondary']} />
     </Pressable>
   )
@@ -232,7 +232,7 @@ function SearchResults({ results, onPress }: SearchResultsProps) {
   // 찾은 휴게소가 없으면 안내 문구만
   if (results.length === 0) {
     return (
-      <Text className="py-12 text-center font-sans text-sm text-text-secondary">
+      <Text className="py-12 text-center font-medium text-sm text-text-secondary">
         찾는 휴게소가 없어요
       </Text>
     )

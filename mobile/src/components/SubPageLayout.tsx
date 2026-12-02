@@ -39,7 +39,7 @@ export function InfoBlock({ title, children }: InfoBlockProps) {
   return (
     <View className="gap-1.5">
       <Text className="font-bold text-base text-text-primary">{title}</Text>
-      <Text className="font-sans text-sm leading-[21px] text-text-secondary">{children}</Text>
+      <Text className="font-medium text-sm leading-[21px] text-text-secondary">{children}</Text>
     </View>
   )
 }

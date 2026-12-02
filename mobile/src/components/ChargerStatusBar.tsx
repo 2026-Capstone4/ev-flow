@@ -43,7 +43,7 @@ export function ChargerStatusBar({ statuses }: ChargerStatusBarProps) {
         {groups.map((group) => (
           <View key={group} className="flex-row items-center gap-1.5">
             <View className={`size-2 rounded-full ${GROUP_CLASS[group]}`} />
-            <Text className="font-sans text-xs text-text-secondary">
+            <Text className="font-medium text-xs text-text-secondary">
               {CHARGER_STATUS_GROUP_LABEL[group]} {counts[group]}대
             </Text>
           </View>

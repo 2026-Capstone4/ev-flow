@@ -18,7 +18,7 @@ import {
 import { countActiveFilters } from '@ev-flow/core/lib/stationFilter'
 import { RADIUS } from '@ev-flow/core/lib/theme'
 import type { LatLng } from '@ev-flow/core/types/geo'
-import type { Station } from '@ev-flow/core/types/station'
+import type { RecommendationFilters, Station } from '@ev-flow/core/types/station'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
@@ -184,6 +184,11 @@ export default function MapHomeScreen() {
     region: null,
   })
   const [isFilterOpen, setIsFilterOpen] = useState(false)
+  // 패널에서 고르는 중인 값. 바깥(지도)을 눌러 닫을 때 적용함
+  const filterDraftRef = useRef<RecommendationFilters | null>(null)
+  const handleFilterDraftChange = useCallback((draft: RecommendationFilters | null) => {
+    filterDraftRef.current = draft
+  }, [])
   // 검색 · 상세 · 휴게소 탭으로 떠나면 필터 패널을 닫음. 적용 안 한 고른 값이 돌아왔을 때 남아 있지 않게 함
   useFocusEffect(useCallback(() => () => setIsFilterOpen(false), []))
   // 추천 시트 펼침 높이 상한을 정하려고 지도 영역 높이를 잼
@@ -677,11 +682,20 @@ export default function MapHomeScreen() {
         </Animated.View>
       )}
 
-      {/* 필터 패널이 열린 동안 바깥(지도 · 시트)을 누르면 고른 값을 버리고 닫음 */}
+      {/* 필터 패널이 열린 동안 바깥(지도 · 시트)을 누르면 고른 값을 적용하고 닫음 */}
       {isFilterOpen && (
         <Pressable
-          accessibilityLabel="필터 닫기"
-          onPress={() => setIsFilterOpen(false)}
+          accessibilityLabel="필터 적용하고 닫기"
+          onPress={() => {
+            // 맞는 곳이 0곳이거나 바꾼 게 없으면 닫기만 함
+            if (
+              filterDraftRef.current &&
+              JSON.stringify(filterDraftRef.current) !== JSON.stringify(filters)
+            ) {
+              setFilters(filterDraftRef.current)
+            }
+            setIsFilterOpen(false)
+          }}
           className="absolute inset-0"
         />
       )}
@@ -706,6 +720,7 @@ export default function MapHomeScreen() {
               <FilterPanel
                 filters={filters}
                 allStations={allStations}
+                onDraftChange={handleFilterDraftChange}
                 onApply={(next) => {
                   setFilters(next)
                   setIsFilterOpen(false)

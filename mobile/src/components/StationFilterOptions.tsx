@@ -9,12 +9,14 @@ import type {
 } from '@ev-flow/core/types/station'
 import { FilterChip } from './FilterChip'
 
-// 급속 · 초급속은 FLT-002 속도 필터의 100 · 200kW 기준
-const CAPACITY_OPTIONS: { label: string; value: 100 | 200 }[] = [
+// 급속 · 초급속은 FLT-002 속도 필터의 100 · 200kW 기준, 모두는 속도 조건 없음
+const CAPACITY_OPTIONS: { label: string; value: 100 | 200 | null }[] = [
+  { label: '모두', value: null },
   { label: '급속', value: 100 },
   { label: '초급속', value: 200 },
 ]
-const STATUS_OPTIONS: { label: string; value: Exclude<StatusFilter, 'all'> }[] = [
+const STATUS_OPTIONS: { label: string; value: StatusFilter }[] = [
+  { label: '모두', value: 'all' },
   { label: '사용 가능만', value: 'available_only' },
   { label: '혼잡 제외', value: 'exclude_high' },
 ]
@@ -30,29 +32,36 @@ export function StationFilterOptions({ filters, onChange }: StationFilterOptions
   // 바뀐 항목만 받아 나머지 조건은 그대로 두고 넘김
   const update = (next: Partial<RecommendationFilters>) => onChange({ ...filters, ...next })
   // 커넥터는 여러 개 고를 수 있어서 이미 골랐으면 빼고, 아니면 더함
-  const toggleConnector = (type: ConnectorType) =>
+  // 같은 선택이 늘 같은 배열이 되게 칩 순서(CONNECTOR_OPTIONS)대로 다시 담음
+  const toggleConnector = (type: ConnectorType) => {
+    const isSelected = filters.connectorTypes.includes(type)
     update({
-      connectorTypes: filters.connectorTypes.includes(type)
-        ? filters.connectorTypes.filter((t) => t !== type)
-        : [...filters.connectorTypes, type],
+      connectorTypes: CONNECTOR_OPTIONS.filter((option) =>
+        option === type ? !isSelected : filters.connectorTypes.includes(option),
+      ),
     })
+  }
 
   return (
     <>
       <FilterRow label="충전 속도">
         {CAPACITY_OPTIONS.map(({ label, value }) => (
           <FilterChip
-            key={value}
+            key={label}
             label={label}
             isSelected={filters.minCapacityKw === value}
-            // 고른 속도를 다시 누르면 속도 조건을 끔
-            onPress={() =>
-              update({ minCapacityKw: filters.minCapacityKw === value ? null : value })
-            }
+            // 셋 중 하나만 고름, 속도 조건을 끄려면 모두를 누름
+            onPress={() => update({ minCapacityKw: value })}
           />
         ))}
       </FilterRow>
       <FilterRow label="커넥터">
+        {/* 고른 커넥터가 없으면 켜지고, 누르면 고른 커넥터를 다 풂 */}
+        <FilterChip
+          label="모두"
+          isSelected={filters.connectorTypes.length === 0}
+          onPress={() => update({ connectorTypes: [] })}
+        />
         {CONNECTOR_OPTIONS.map((type) => (
           <FilterChip
             key={type}
@@ -68,8 +77,8 @@ export function StationFilterOptions({ filters, onChange }: StationFilterOptions
             key={value}
             label={label}
             isSelected={filters.statusFilter === value}
-            // 고른 상태를 다시 누르면 전체로 되돌림
-            onPress={() => update({ statusFilter: filters.statusFilter === value ? 'all' : value })}
+            // 셋 중 하나만 고름, 상태 조건을 끄려면 모두를 누름
+            onPress={() => update({ statusFilter: value })}
           />
         ))}
       </FilterRow>
@@ -85,7 +94,7 @@ export function FilterRow({ label, children }: { label: string; children: ReactN
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        className="w-[62px] flex-shrink-0 py-2 font-medium text-[14px] text-text-secondary"
+        className="w-[72px] flex-shrink-0 py-2 font-bold text-[16px] text-text-secondary"
       >
         {label}
       </Text>

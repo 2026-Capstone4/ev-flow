@@ -37,9 +37,9 @@ export function ServiceAreaRow({
     >
       <Text numberOfLines={1} className="min-w-0 flex-1 text-[16px]">
         <Text className="font-medium text-text-primary">{title}</Text>
-        {note && <Text className="font-sans text-xs text-text-secondary"> {note}</Text>}
+        {note && <Text className="font-medium text-xs text-text-secondary"> {note}</Text>}
       </Text>
-      <Text className="font-sans text-sm text-text-secondary">
+      <Text className="font-medium text-sm text-text-secondary">
         사용 가능{' '}
         <Text className={`font-bold ${AVAILABILITY_TONE_CLASS[tone]}`}>{availableChargers}</Text>/
         {totalChargers}
