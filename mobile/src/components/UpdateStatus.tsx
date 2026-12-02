@@ -9,20 +9,30 @@ type UpdateStatusProps = {
   isError: boolean
   /** 켜면 같은 줄 옆 칸 높이에 맞춰 늘어나고 글자는 세로 가운데 (상태 이상 화면의 구 버튼 옆) */
   isStretched?: boolean
+  /** 지도 위에 띄울 때 켬. 정상일 때 바탕을 다른 지도 위 요소(검색창 · 범례)와 같은 반투명 흰색으로 둠 */
+  isOverMap?: boolean
 }
 
 /** 데이터 기준 시각 · 갱신 경과 알약. 갱신이 실패하면 경고 색 */
-export function UpdateStatus({ updatedAt, isError, isStretched = false }: UpdateStatusProps) {
+export function UpdateStatus({
+  updatedAt,
+  isError,
+  isStretched = false,
+  isOverMap = false,
+}: UpdateStatusProps) {
   const now = useNow()
   const text = getUpdateStatusText(updatedAt, isError, now)
   // 보여 줄 기준 시각이 없으면 그리지 않음
   if (!text) return null
+  // 갱신 실패 경고는 눈에 띄어야 해서 늘 불투명 경고 색
+  // 흰 화면에선 회색으로 구분하고, 지도 위에선 지도가 바탕을 나눠 주니 흰색으로 띄움
+  const bgClass = isError ? 'bg-status-warning-bg' : isOverMap ? 'bg-bg-page/90' : 'bg-bg-subtle'
 
   return (
     <View
       className={`rounded-full px-3 py-1.5 ${
         isStretched ? 'self-stretch justify-center' : 'self-start'
-      } ${isError ? 'bg-status-warning-bg' : 'bg-bg-subtle'}`}
+      } ${bgClass}`}
     >
       <Text
         className={`font-medium text-xs ${isError ? 'text-status-warning' : 'text-text-secondary'}`}
