@@ -41,6 +41,7 @@ import { ChargerIssuesButton } from '../../components/ChargerIssuesButton'
 import { CompassButton } from '../../components/CompassButton'
 import { FilterPanel } from '../../components/FilterPanel'
 import { LOCATE_BUTTON_SIZE, LocateButton } from '../../components/LocateButton'
+import { MAP_LEGEND_HEIGHT, MapLegend } from '../../components/MapLegend'
 import { MapNotice } from '../../components/MapNotice'
 import {
   ONBOARDING_SAMPLE_RECOMMENDATION,
@@ -118,8 +119,11 @@ const IS_MAP_TAP_BY_TOUCH = Platform.OS !== 'android'
 const MAP_TAP_MAX_MS = 250
 const MAP_TAP_MAX_MOVE = 10
 
-/** 현재 위치 버튼과 시트 위쪽 끝 사이 간격 (웹 mb-3) */
-const LOCATE_BUTTON_GAP = 12
+/**
+ * 시트 위에 뜬 것(현재 위치 버튼 · 마커 색 범례)과 시트 위쪽 끝 사이 간격
+ * 검색창과 갱신 상태 · 상태 이상 줄 사이(gap-2)와 같게 맞춤 (웹은 mb-3이라 앱만 다름)
+ */
+const SHEET_TOP_GAP = 8
 
 /** 나침반 버튼과 현재 위치 버튼 사이 간격 */
 const COMPASS_BUTTON_GAP = 8
@@ -318,8 +322,13 @@ export default function MapHomeScreen() {
   const sheetIndex = useSharedValue(1)
   const [isSheetExpanded, setIsSheetExpanded] = useState(false)
   const locateButtonStyle = useAnimatedStyle(() => ({
-    top: sheetPosition.value - LOCATE_BUTTON_SIZE - LOCATE_BUTTON_GAP,
+    top: sheetPosition.value - LOCATE_BUTTON_SIZE - SHEET_TOP_GAP,
     // 접힘(1) → 펼침(2)으로 갈수록 0에 가까워짐. 최소 · 접힘에서는 그대로 보임
+    opacity: interpolate(sheetIndex.value, [1, 2], [1, 0], Extrapolation.CLAMP),
+  }))
+  // 마커 색 범례는 시트 위 왼쪽에 붙여 둠. 시트를 펼칠수록 현재 위치 버튼과 함께 흐려짐
+  const legendStyle = useAnimatedStyle(() => ({
+    top: sheetPosition.value - SHEET_TOP_GAP - MAP_LEGEND_HEIGHT,
     opacity: interpolate(sheetIndex.value, [1, 2], [1, 0], Extrapolation.CLAMP),
   }))
 
@@ -332,7 +341,7 @@ export default function MapHomeScreen() {
   const [isCompassVisible, setIsCompassVisible] = useState(false)
   const isCompassVisibleRef = useRef(false)
   const compassButtonStyle = useAnimatedStyle(() => ({
-    top: sheetPosition.value - LOCATE_BUTTON_SIZE * 2 - LOCATE_BUTTON_GAP - COMPASS_BUTTON_GAP,
+    top: sheetPosition.value - LOCATE_BUTTON_SIZE * 2 - SHEET_TOP_GAP - COMPASS_BUTTON_GAP,
     // 시트를 펼칠수록 현재 위치 버튼과 함께 흐려짐
     opacity:
       compassOpacity.value * interpolate(sheetIndex.value, [1, 2], [1, 0], Extrapolation.CLAMP),
@@ -671,6 +680,18 @@ export default function MapHomeScreen() {
         </Animated.View>
       )}
 
+      {/* 마커 색 범례. 시트 위 왼쪽에 늘 띄우고, 누를 수 없어 아래 지도 터치를 막지 않음 */}
+      {containerHeight > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden={isSheetExpanded}
+          importantForAccessibility={isSheetExpanded ? 'no-hide-descendants' : 'auto'}
+          style={[{ position: 'absolute', left: 16 }, legendStyle]}
+        >
+          <MapLegend />
+        </Animated.View>
+      )}
+
       {/* 현재 위치 버튼. 시트를 펼친 동안은 흐려지고 누를 수 없음 */}
       {containerHeight > 0 && (
         <Animated.View
@@ -734,7 +755,7 @@ export default function MapHomeScreen() {
           pointerEvents="box-none"
           className="w-full flex-row items-start justify-between gap-2"
         >
-          <UpdateStatus updatedAt={updatedAt} isError={isStationsError} />
+          <UpdateStatus updatedAt={updatedAt} isError={isStationsError} isOverMap />
           <ChargerIssuesButton onPress={() => router.push('/charger-issues')} />
         </View>
         {notice && <MapNotice key={notice.id} message={notice.message} />}
