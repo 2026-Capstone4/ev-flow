@@ -24,9 +24,7 @@ export function UpdateStatus({
   const text = getUpdateStatusText(updatedAt, isError, now)
   // 보여 줄 기준 시각이 없으면 그리지 않음
   if (!text) return null
-  // 갱신 실패 경고는 눈에 띄어야 해서 늘 불투명 경고 색
-  // 흰 화면에선 회색으로 구분하고, 지도 위에선 지도가 바탕을 나눠 주니 흰색으로 띄움
-  const bgClass = isError ? 'bg-status-warning-bg' : isOverMap ? 'bg-bg-page/90' : 'bg-bg-subtle'
+  const bgClass = getBackgroundClass(isError, isOverMap)
 
   return (
     <View
@@ -41,4 +39,14 @@ export function UpdateStatus({
       </Text>
     </View>
   )
+}
+
+/** 갱신 상태 바탕색 */
+function getBackgroundClass(isError: boolean, isOverMap: boolean) {
+  // 갱신 실패 경고는 눈에 띄어야 해서 늘 불투명 경고 색
+  if (isError) return 'bg-status-warning-bg'
+  // 지도 위에선 지도가 바탕을 나눠 주니 흰색으로 띄움
+  if (isOverMap) return 'bg-bg-page/90'
+  // 흰 화면에선 회색으로 구분함
+  return 'bg-bg-subtle'
 }

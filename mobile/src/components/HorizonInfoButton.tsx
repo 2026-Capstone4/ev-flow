@@ -37,6 +37,8 @@ export function HorizonInfoButton() {
     })
   }
 
+  // 말풍선 왼쪽 위치. 아이콘보다 조금 왼쪽에서 시작하고 화면 왼쪽 끝 여백 안으로는 안 들어가게 함
+  const bubbleLeft = anchor ? Math.max(EDGE, anchor.x - EDGE) : EDGE
   return (
     <>
       <Pressable
@@ -70,8 +72,9 @@ export function HorizonInfoButton() {
                 {
                   position: 'absolute',
                   // 아이콘보다 조금 왼쪽에서 시작하되 화면 밖으로 나가지 않게 함
-                  left: Math.max(EDGE, anchor.x - EDGE),
-                  maxWidth: windowWidth - EDGE * 2,
+                  left: bubbleLeft,
+                  // 시작 위치에서 오른쪽 화면 끝 여백까지만 넓어지게 해서 오른쪽으로도 넘치지 않음
+                  maxWidth: windowWidth - bubbleLeft - EDGE,
                   top: bubbleHeight === null ? 0 : anchor.y - bubbleHeight - GAP,
                   opacity: bubbleHeight === null ? 0 : 1,
                 },

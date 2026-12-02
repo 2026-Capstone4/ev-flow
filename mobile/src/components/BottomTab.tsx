@@ -24,9 +24,6 @@ const CAPSULE_HEIGHT = 52
 /** 캡슐 아래로 퍼지는 그림자. 흰 바탕 위에서 캡슐 테두리가 또렷하게 떠 보이게 함 */
 const CAPSULE_SHADOW = createShadow(2, 12, 0.14)
 
-/** 고른 탭 알약 배경. 캡슐(bg-subtle)보다 한 단계 짙은 회색이 되게 검정을 옅게 깔아 씀 */
-const ACTIVE_PILL_BG = 'rgba(17, 24, 39, 0.08)'
-
 /** iOS 홈 표시줄 칸을 이만큼 덜 비워서 탭 영역 전체(캡슐 · 글자)를 그만큼 아래로 내림 */
 const BOTTOM_INSET_TRIM = 8
 
@@ -69,9 +66,11 @@ export function BottomTab({ state, navigateToTab, insets }: BottomTabBarProps) {
               accessibilityState={{ selected: isActive }}
               onPress={() => navigateToTab(route.key)}
               // 탭 칸 전체가 알약이 되게 둥글게 두고, 고른 탭만 배경을 깖
+              // 알약은 캡슐(bg-subtle)보다 한 단계 짙은 회색이 되게 기본 글자색을 8%만 깔아 씀
               // 아이콘 탭은 좁게 두고, 남는 폭은 글자 탭이 나눠 씀
-              className={`items-center justify-center rounded-full px-3 ${Icon ? 'w-16' : 'flex-1'}`}
-              style={{ backgroundColor: isActive ? ACTIVE_PILL_BG : undefined }}
+              className={`items-center justify-center rounded-full px-3 ${Icon ? 'w-16' : 'flex-1'} ${
+                isActive ? 'bg-text-primary/[0.08]' : ''
+              }`}
             >
               {/* 아이콘 탭이면 아이콘만, 아니면 글자 */}
               {Icon ? (

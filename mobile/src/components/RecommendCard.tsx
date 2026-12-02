@@ -12,7 +12,13 @@ import type { CurrentCongestion, Recommendation } from '@ev-flow/core/types/stat
  */
 export const RECOMMEND_CARD_HEIGHT = 140
 
-/** 혼잡도 글자색. 지도 마커와 같은 색을 써서 카드와 마커를 한눈에 이어 보게 함 (예측 없음은 확인 불가와 같은 회색) */
+/** 요약 칸 세로선 양옆 간격(gap-2 두 번)과 선 두께(w-px)를 더한 값. SummaryDivider와 함께 바꿈 */
+const DIVIDER_SPACE = 8 + 1 + 8
+
+/**
+ * 혼잡도 글자색. 지도 마커와 같은 색을 써서 카드와 마커를 한눈에 이어 보게 함 (예측 없음은 확인 불가와 같은 회색)
+ * 카드의 색은 혼잡도(신호등 색)와 브랜드 파랑(추천 이유 · 길찾기) 두 가지만 남겨 색마다 뜻을 하나로 맞춤
+ */
 const CONGESTION_TEXT_CLASS: Record<CurrentCongestion | 'none', string> = {
   low: 'text-congestion-free',
   medium: 'text-congestion-normal',
@@ -41,8 +47,6 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
   const waitValue = waitRange === '거의 안 기다려요' ? '거의 없음' : waitRange
   // 분 구간이나 '거의 없음'만 '대기'를 붙이고 굵게. '대기 예측 어려움' 같은 문구는 그대로 둠
   const isWaitValue = (waitValue?.endsWith('분') || waitValue === '거의 없음') ?? false
-  // 남은 대수는 기본 글자색으로 두고, 남은 칸이 없을 때만 회색으로 바꿔 눈에 띄게 함
-  // 카드의 색은 혼잡도(신호등 색)와 브랜드 파랑(추천 이유 · 길찾기) 두 가지만 남겨 색마다 뜻을 하나로 맞춤
   // 대기 칸 내용. 분 구간이나 '거의 없음'은 앞에 '대기'를 붙이고 값만 굵게
   const waitText = isWaitValue ? (
     <>
@@ -55,11 +59,10 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
   const [rowWidth, setRowWidth] = useState(0)
   const [leadWidth, setLeadWidth] = useState(0)
   const [waitWidth, setWaitWidth] = useState(0)
-  // 세로선 양옆 간격(gap-2 두 번)과 선 두께를 더한 값
-  const DIVIDER_SPACE = 8 + 1 + 8
   // 셋을 다 잰 뒤 한 줄 폭을 넘을 때만 내림. 잰 값은 내림 여부와 상관없이 같아서 줄이 왔다 갔다 하지 않음
   const waitOnNextLine =
     rowWidth > 0 && waitWidth > 0 && leadWidth + DIVIDER_SPACE + waitWidth > rowWidth + 0.5
+  // 남은 대수는 기본 글자색으로 두고, 남은 칸이 없을 때만 회색으로 바꿔 눈에 띄게 함
   const availableColor =
     station.availableChargers > 0 ? 'text-text-primary' : 'text-congestion-unavailable'
 
