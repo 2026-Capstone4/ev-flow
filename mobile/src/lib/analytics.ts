@@ -40,13 +40,13 @@ export function track<E extends keyof AnalyticsEvents>(event: E, properties: Ana
 export function useScreenTracking() {
   const pathname = usePathname()
   const segments = useSegments()
+  // 탭 묶음 이름 (tabs)은 빼서 탭 화면도 다른 화면과 같은 모양으로 남김
+  // segments는 매 렌더 새 배열이라 문자열로 바꿔 의존성에 씀
+  const screen = segments.filter((segment) => !segment.startsWith('(')).join('/') || 'index'
   useEffect(() => {
-    // 키가 없으면 화면 이름을 만들 필요도 없음
+    // 키가 없으면 아무것도 안 보냄
     if (!posthog) return
-    // 탭 묶음 이름 (tabs)은 빼서 탭 화면도 다른 화면과 같은 모양으로 남김
-    const screen = segments.filter((segment) => !segment.startsWith('(')).join('/') || 'index'
     void posthog.screen(screen)
-    // pathname이 바뀔 때만 보냄. segments는 매 렌더 새 배열이라 의존성에 넣지 않음
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname])
+    // 같은 화면 안에서 다른 충전소로 옮겨도(pathname만 바뀜) 화면 보기로 한 번 더 셈
+  }, [pathname, screen])
 }
