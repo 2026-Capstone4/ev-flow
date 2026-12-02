@@ -1,4 +1,6 @@
 import { Pressable, View } from 'react-native'
+import { Navigation } from 'lucide-react-native'
+import { COLORS } from '@ev-flow/core/lib/theme'
 import { Text } from './Text'
 import { formatWaitTime } from '@ev-flow/core/lib/congestion'
 import type { Recommendation } from '@ev-flow/core/types/station'
@@ -19,7 +21,7 @@ type RecommendCardProps = {
 
 /** 추천 충전소 카드. 대기는 범위(P50~P90)로 표시하고 신뢰도는 표시하지 않음 */
 export function RecommendCard({ recommendation, onPress, onRoutePress }: RecommendCardProps) {
-  const { rank, station, congestion, travelTimeMinutes, travelTimeSource, reason } = recommendation
+  const { station, congestion, travelTimeMinutes, travelTimeSource, reason } = recommendation
   const summary = [
     // 길찾기 실패로 직선거리 추정이면 근사값임을 표시
     `이동 ${travelTimeSource === 'estimate' ? '약 ' : ''}${travelTimeMinutes}분`,
@@ -43,13 +45,9 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
       className="w-full justify-between gap-2 rounded-lg border border-border-default bg-bg-page p-4 active:bg-bg-subtle"
     >
       <View className="w-full flex-row items-center gap-2">
-        {/* 글자 크기를 키우면 원도 같이 커지게 최소 크기로 둠 */}
-        <View className="min-h-6 min-w-6 items-center justify-center rounded-full bg-brand-primary px-1">
-          <Text className="font-bold text-[15px] text-text-on-brand">{rank}</Text>
-        </View>
         <Text
           numberOfLines={1}
-          className="min-w-0 flex-1 font-bold text-[16.5px] text-text-primary"
+          className="min-w-0 flex-1 pl-3 font-bold text-[18px] text-text-primary"
         >
           {station.name}
         </Text>
@@ -60,19 +58,19 @@ export function RecommendCard({ recommendation, onPress, onRoutePress }: Recomme
             accessibilityRole="button"
             accessibilityLabel={`${station.name} 길찾기`}
             onPress={onRoutePress}
-            // 혼잡도 태그와 높이 · 모서리 · 글자 크기를 맞추고 색만 채워 버튼임을 구분함 (웹 w-16)
-            className="h-9 w-16 items-center justify-center rounded-sm bg-brand-primary active:opacity-80"
+            // 혼잡도 태그와 높이 · 모서리를 맞춘 정사각형 아이콘 버튼, 색을 채워 버튼임을 구분함
+            className="h-9 w-9 items-center justify-center rounded-sm bg-brand-primary active:opacity-80"
           >
-            <Text className="font-bold text-[14px] text-text-on-brand">길찾기</Text>
+            <Navigation size={18} strokeWidth={2.2} color={COLORS['text-on-brand']} />
           </Pressable>
         )}
       </View>
-      {/* 아래 추천 이유 글과 시작 위치를 맞추려고 같은 좌우 여백(px-3)을 줌 */}
-      <Text numberOfLines={1} className="w-full px-3 font-sans text-[15px] text-text-primary">
+      {/* 충전소 이름 · 요약 · 추천 이유 글의 시작 위치를 맞추려고 같은 왼쪽 여백(px-3)을 줌 */}
+      <Text numberOfLines={1} className="w-full px-3 font-medium text-[16px] text-text-primary">
         {summary}
       </Text>
       <View className="w-full rounded-sm bg-brand-primary-bg px-3 py-2">
-        <Text numberOfLines={1} className="font-medium text-[14px] text-brand-primary">
+        <Text numberOfLines={1} className="font-medium text-[15px] text-brand-primary">
           {reason}
         </Text>
       </View>
