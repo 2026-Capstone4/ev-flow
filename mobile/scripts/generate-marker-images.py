@@ -1,7 +1,8 @@
 """
 지도 마커 그림(PNG)과 그 목록(src/map/markerImages.ts)을 만든다
 네이버 지도 SDK 마커는 이미지를 지도 엔진이 그리므로, 웹의 HTML 마커 대신 모양별 그림을 미리 만들어 둠
-숫자("3/5")는 그림에 넣지 않고 SDK 캡션으로 가운데에 얹음 → 색 · 글자 수 조합만 그림으로 만들면 됨
+숫자("3/5")는 M(전체 대수)이 MAX_BAKED_TOTAL 이하면 그림에 구워 넣음 (Pretendard Black, N · /M 같은 크기 · 굵기)
+SDK 캡션은 기기 글꼴이라 Pretendard Black을 못 씀 (12/3). M이 더 크면 예전처럼 빈 알약 + SDK 캡션
 
 실행: python3 mobile/scripts/generate-marker-images.py (Pillow 필요). 색을 바꾸면 다시 실행
 """
@@ -15,7 +16,9 @@ MOBILE = Path(__file__).resolve().parent.parent
 OUT_DIR = MOBILE / "assets" / "markers"
 TS_FILE = MOBILE / "src" / "map" / "markerImages.ts"
 THEME_COLORS = MOBILE.parent / "packages" / "core" / "src" / "lib" / "theme.ts"
-FONT = MOBILE / "node_modules" / "pretendard" / "dist" / "public" / "static" / "Pretendard-Bold.otf"
+FONT_DIR = MOBILE / "node_modules" / "pretendard" / "dist" / "public" / "static"
+FONT = FONT_DIR / "Pretendard-Bold.otf"
+FONT_BLACK = FONT_DIR / "Pretendard-Black.otf"
 
 # 그림 배율. 파일 이름에 @3x를 붙여 RN이 화면 배율에 맞춰 크기를 계산하게 함
 SCALE = 3
@@ -25,13 +28,27 @@ TEXT_SIZE = 13
 PAD_X = 8
 PAD_Y = 4
 BORDER = 1
-# 그림자를 그릴 여백 (웹 drop-shadow 0 2px 2px)
-SHADOW = 3
+# 그림자를 그릴 여백 (웹 drop-shadow 0 2px 2px). 0이면 그림자 없이 알약만 그림 (12/3 앱은 그림자 뺌)
+SHADOW = 0
 # 안쪽 색 크기(반지름 4)는 웹 색 점과 같고, 흰 테두리는 Figma에 맞춰 1 (웹은 아직 2)
 DOT_RADIUS = 5
 DOT_INNER_RADIUS = 4
 # 숫자 글자 수 ("3/5" = 3 … "120/120" = 7)
 TEXT_LENGTHS = range(3, 8)
+# 숫자를 구워 넣는 전체 대수 상한. 12/3 실서버 급속 충전기는 최대 15대
+MAX_BAKED_TOTAL = 20
+# 구운 숫자는 N(사용 가능)과 /M(전체)을 같은 크기 · 같은 Black 굵기로 그림 (12/3)
+# 구운 알약 높이는 예전 알약과 같게 둬서 마커끼리 더 겹치지 않게 함
+NUMBER_PILL_HEIGHT = TEXT_SIZE + 6 + (PAD_Y + BORDER) * 2
+# 마커 색 이름 → 글자색 토큰 (StationMarker TEXT_COLOR와 같음)
+TEXT_COLOR_TOKENS = {
+    "low": "text-on-brand",
+    "medium": "text-on-brand",
+    "high": "text-on-brand",
+    "unknown": "text-on-brand",
+    "unavailable": "text-on-brand",
+    "recommended": "marker-recommended-text",
+}
 # 마커 색 이름 → theme.ts 색 토큰
 COLOR_TOKENS = {
     "low": "congestion-free",
@@ -62,6 +79,9 @@ def pill_size(length, font):
 
 def with_shadow(shape, size):
     """도형 아래로 2pt 내린 흐린 그림자를 깔아 웹 drop-shadow와 비슷하게 함"""
+    # 그림자 여백이 0이면 그림자를 깔지 않고 도형만 돌려줌
+    if SHADOW == 0:
+        return shape
     width, height = size
     canvas = Image.new("RGBA", ((width + SHADOW * 2) * SCALE, (height + SHADOW * 2) * SCALE))
     alpha = shape.getchannel("A").point(lambda a: a * 64 // 255)
@@ -88,6 +108,22 @@ def draw_pill(color, size):
     return image
 
 
+def draw_number_pill(color, text_color, available, total, font):
+    """N/M을 구워 넣은 알약. 크기(pt)도 돌려줌"""
+    text = f"{available}/{total}"
+    text_width = font.getlength(text)
+    width = round(text_width / SCALE + (PAD_X + BORDER) * 2)
+    height = NUMBER_PILL_HEIGHT
+    image = draw_pill(color, (width, height))
+    draw = ImageDraw.Draw(image)
+    # 숫자 0의 위 끝 ~ 기준선 높이로 숫자를 세로 가운데에 맞춤
+    digit_top = -font.getbbox("0", anchor="ls")[1]
+    baseline = (height * SCALE + digit_top) / 2
+    left = (width * SCALE - text_width) / 2
+    draw.text((left, baseline), text, font=font, fill=text_color, anchor="ls")
+    return image, (width, height)
+
+
 def draw_dot(color):
     """흰 테두리 색 점"""
     size = DOT_RADIUS * 2 * SCALE
@@ -103,7 +139,12 @@ def main():
     colors = read_theme_colors()
     font = ImageFont.truetype(str(FONT), TEXT_SIZE * SCALE)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    number_font = ImageFont.truetype(str(FONT_BLACK), TEXT_SIZE * SCALE)
+    # 예전 그림(숫자 없는 알약 · 이전에 구운 알약)을 지우고 다시 만듦. 상한을 줄였을 때 남는 파일이 없게 함
+    for old in OUT_DIR.glob("*.png"):
+        old.unlink()
     pills = {}
+    number_pills = {}
     for name, token in COLOR_TOKENS.items():
         color = colors[token]
         pills[name] = {}
@@ -112,6 +153,13 @@ def main():
             with_shadow(draw_pill(color, size), size).save(OUT_DIR / f"pill-{name}-{length}@3x.png")
             pills[name][length] = size
         draw_dot(color).save(OUT_DIR / f"dot-{name}@3x.png")
+        number_pills[name] = {}
+        text_color = colors[TEXT_COLOR_TOKENS[name]]
+        for total in range(1, MAX_BAKED_TOTAL + 1):
+            for available in range(0, total + 1):
+                image, size = draw_number_pill(color, text_color, available, total, number_font)
+                with_shadow(image, size).save(OUT_DIR / f"num-{name}-{available}-{total}@3x.png")
+                number_pills[name][f"{available}/{total}"] = size
 
     # 그림 목록 TS. require는 정적 문자열이어야 Metro가 묶을 수 있어 파일로 만들어 둠
     lines = [
@@ -131,6 +179,22 @@ def main():
         for length, (width, height) in pills[name].items():
             lines.append(
                 f"    {length}: {{ image: require('../../assets/markers/pill-{name}-{length}.png'), width: {width}, height: {height} }},"
+            )
+        lines.append("  },")
+    lines += [
+        "}",
+        "",
+        "/** N/M을 구워 넣은 알약의 전체 대수 상한. 넘으면 PILL_IMAGES + SDK 캡션 */",
+        f"export const MAX_BAKED_TOTAL = {MAX_BAKED_TOTAL}",
+        "/** N/M을 구워 넣은 알약. 키는 '사용 가능/전체'. 크기는 그림자를 뺀 알약 크기(pt) */",
+        "export const NUMBER_PILL_IMAGES: Record<MarkerColor, Record<string, { image: number; width: number; height: number }>> = {",
+    ]
+    for name in COLOR_TOKENS:
+        lines.append(f"  {name}: {{")
+        for key, (width, height) in number_pills[name].items():
+            available, total = key.split("/")
+            lines.append(
+                f"    '{key}': {{ image: require('../../assets/markers/num-{name}-{available}-{total}.png'), width: {width}, height: {height} }},"
             )
         lines.append("  },")
     lines += [

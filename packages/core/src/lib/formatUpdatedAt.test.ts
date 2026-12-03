@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatElapsed, getUpdateStatusText } from './formatUpdatedAt'
+import {
+  formatClock,
+  formatElapsed,
+  getUpdateStatusParts,
+  getUpdateStatusText,
+} from './formatUpdatedAt'
 
 describe('formatClock', () => {
   it('시:분을 두 자리로 표기함', () => {
@@ -35,5 +40,23 @@ describe('getUpdateStatusText', () => {
   it('첫 조회부터 실패하면 실패 문구, 로딩 중이면 null', () => {
     expect(getUpdateStatusText(null, true, now)).toBe('충전소 정보를 불러오지 못했습니다')
     expect(getUpdateStatusText(null, false, now)).toBeNull()
+  })
+})
+
+describe('getUpdateStatusParts', () => {
+  const updatedAt = new Date(2026, 11, 3, 14, 5)
+  const now = new Date(2026, 11, 3, 14, 6)
+
+  it('정상 · 실패 문구를 두 칸으로 나눔', () => {
+    expect(getUpdateStatusParts(updatedAt, false, now)).toEqual(['14:05 기준', '1분 전 갱신'])
+    expect(getUpdateStatusParts(updatedAt, true, now)).toEqual([
+      '갱신 실패',
+      '14:05 데이터 표시 중',
+    ])
+  })
+
+  it('첫 조회부터 실패하면 한 칸, 로딩 중이면 null', () => {
+    expect(getUpdateStatusParts(null, true, now)).toEqual(['충전소 정보를 불러오지 못했습니다'])
+    expect(getUpdateStatusParts(null, false, now)).toBeNull()
   })
 })

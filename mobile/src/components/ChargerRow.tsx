@@ -28,15 +28,16 @@ export function ChargerRow({ charger, now, isLast }: ChargerRowProps) {
   const elapsed = formatChargingElapsed(charger.chargingStartedAt, now)
   return (
     <View
-      className={`flex-row items-center justify-between gap-2 px-4 py-3 ${
+      className={`flex-row items-center justify-between gap-2 px-4 py-4 ${
         isLast ? '' : 'border-b border-border-default'
       }`}
     >
       {/* 커넥터가 여럿인 충전기는 한 줄에 안 들어가서 줄바꿈. 한글 단어 중간은 끊지 않음 */}
-      <KoreanText className="min-w-0 flex-shrink font-medium text-sm text-text-primary">
-        급속 {charger.chargerId} · {formatChargerSpec(charger.connectorTypes, charger.capacityKw)}
+      <KoreanText className="min-w-0 flex-shrink font-medium text-[16px] text-text-primary">
+        {/* 목록이 모두 급속이고 번호는 현장 표시와 맞는다는 보장이 없어 사양만 보여 줌 */}
+        {formatChargerSpec(charger.connectorTypes, charger.capacityKw)}
       </KoreanText>
-      <Text className={`flex-shrink-0 font-bold text-[14px] ${STATUS_CLASS[charger.status]}`}>
+      <Text className={`flex-shrink-0 font-bold text-[16px] ${STATUS_CLASS[charger.status]}`}>
         {CHARGER_STATUS_LABEL[charger.status]}
         {elapsed && ` · ${elapsed}`}
       </Text>

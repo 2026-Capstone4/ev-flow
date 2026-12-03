@@ -2,6 +2,8 @@ import type { ServiceAreaCharger } from '../types/serviceArea'
 
 /** 휴게소는 예측을 제공하지 않음 (DATA-003) */
 export const NO_FORECAST_SERVICE_AREA_LABEL = '실시간 정보만 제공'
+/** 앱 휴게소 목록 오른쪽 위 문구 (12/3). 웹은 #245 이후 화면 문구를 바꾸지 않아 위 문구를 그대로 씀 */
+export const APP_SERVICE_AREA_INFO_LABEL = '실시간 정보 제공'
 
 export type OperatorChargerGroup = {
   operator: string

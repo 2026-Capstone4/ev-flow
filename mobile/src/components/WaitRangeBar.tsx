@@ -115,14 +115,14 @@ export function WaitRangeBar({ p50, p90 }: WaitRangeBarProps) {
           return (
             <View
               key={index}
-              className="h-2.5 flex-1 rounded-[3px] bg-bg-subtle"
+              className="h-3 flex-1 rounded-[3px] bg-bg-subtle"
               style={backgroundColor ? { backgroundColor } : undefined}
             />
           )
         })}
       </View>
       {/* 눈금과 대기 시작 · 끝 글자를 한 줄에 두어 글자 높이를 맞춤 */}
-      <View className="relative h-4">
+      <View className="relative h-5">
         {TICKS.map((tick) =>
           // 대기 시작 · 끝 글자와 가까운 눈금은 그리지 않음
           labelPositions.some(
@@ -133,7 +133,7 @@ export function WaitRangeBar({ p50, p90 }: WaitRangeBarProps) {
               className="absolute top-0"
               style={{ width: LABEL_BOX_WIDTH, ...labelBoxAt(tick.percent) }}
             >
-              <Text numberOfLines={1} className="font-medium text-[12px] text-text-secondary">
+              <Text numberOfLines={1} className="font-medium text-[14px] text-text-secondary">
                 {tick.label}
               </Text>
             </View>
@@ -143,7 +143,7 @@ export function WaitRangeBar({ p50, p90 }: WaitRangeBarProps) {
           <View className="absolute top-0" style={{ width: LABEL_BOX_WIDTH, ...labelBoxAt(start) }}>
             <Text
               numberOfLines={1}
-              className="font-medium text-xs"
+              className="font-medium text-[14px]"
               style={{ color: colorAt(TEXT_STOPS, (lightCount - 1) / (BLOCK_COUNT - 1)) }}
             >
               {p50}분
@@ -153,7 +153,7 @@ export function WaitRangeBar({ p50, p90 }: WaitRangeBarProps) {
         <View className="absolute top-0" style={{ width: LABEL_BOX_WIDTH, ...labelBoxAt(end) }}>
           <Text
             numberOfLines={1}
-            className="font-medium text-xs"
+            className="font-medium text-[14px]"
             style={{ color: colorAt(TEXT_STOPS, lastIndex / (BLOCK_COUNT - 1)) }}
           >
             {p90}분
