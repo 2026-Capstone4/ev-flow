@@ -7,6 +7,7 @@ import {
   getTowardsNote,
   isDuplicateRegistrationArea,
   searchServiceAreas,
+  sortByDistance,
   summarizeRoutes,
 } from './nationwideServiceArea'
 import type { NationwideServiceArea, ServiceAreaCharger } from '../types/serviceArea'
@@ -213,5 +214,25 @@ describe('searchServiceAreas', () => {
   it('검색어가 비면 빈 배열, 이중 등록 휴게소는 빼고 찾음', () => {
     expect(searchServiceAreas(areas, '  ')).toEqual([])
     expect(searchServiceAreas(areas, '가평')).toEqual([])
+  })
+})
+
+describe('sortByDistance', () => {
+  it('기준 위치에서 가까운 순으로 거리를 붙이고, 이중 등록 휴게소는 뺌', () => {
+    const areas = [
+      area({ id: 'far', lat: 37, lng: 127 }),
+      area({ id: 'near', lat: 36.01, lng: 127 }),
+      area({
+        id: 'HY000001',
+        routeName: null,
+        lat: 36,
+        lng: 127,
+        totalChargers: 2,
+        statusCounts: { available: 0, charging: 0, stopped: 0, maintenance: 0, unknown: 2 },
+      }),
+    ]
+    const sorted = sortByDistance(areas, { lat: 36, lng: 127 })
+    expect(sorted.map((item) => item.area.id)).toEqual(['near', 'far'])
+    expect(Math.round(sorted[0].distanceMeters / 100)).toBe(11)
   })
 })

@@ -1,7 +1,9 @@
+import { Fragment } from 'react'
 import { View } from 'react-native'
+import { SummaryDivider } from './SummaryDivider'
 import { Text } from './Text'
 import { useNow } from '@ev-flow/core/hooks/useNow'
-import { getUpdateStatusText } from '@ev-flow/core/lib/formatUpdatedAt'
+import { getUpdateStatusParts } from '@ev-flow/core/lib/formatUpdatedAt'
 
 type UpdateStatusProps = {
   /** 마지막 정상 데이터 기준 시각 */
@@ -21,22 +23,31 @@ export function UpdateStatus({
   isOverMap = false,
 }: UpdateStatusProps) {
   const now = useNow()
-  const text = getUpdateStatusText(updatedAt, isError, now)
+  const parts = getUpdateStatusParts(updatedAt, isError, now)
   // 보여 줄 기준 시각이 없으면 그리지 않음
-  if (!text) return null
+  if (!parts) return null
   const bgClass = getBackgroundClass(isError, isOverMap)
 
   return (
     <View
-      className={`rounded-full px-3 py-1.5 ${
-        isStretched ? 'self-stretch justify-center' : 'self-start'
+      // 읽어 줄 때는 칸을 한 문장으로 이어 읽게 함
+      accessible
+      accessibilityLabel={parts.join(', ')}
+      className={`flex-row items-center gap-1.5 rounded-full px-3 py-1.5 ${
+        isStretched ? 'self-stretch' : 'self-start'
       } ${bgClass}`}
     >
-      <Text
-        className={`font-medium text-xs ${isError ? 'text-status-warning' : 'text-text-secondary'}`}
-      >
-        {text}
-      </Text>
+      {/* 칸 사이는 세로선. 알약 바탕 위라 진한 선(isStrong)을 씀 */}
+      {parts.map((part, index) => (
+        <Fragment key={part}>
+          {index > 0 && <SummaryDivider isStrong />}
+          <Text
+            className={`font-medium text-xs ${isError ? 'text-status-warning' : 'text-text-secondary'}`}
+          >
+            {part}
+          </Text>
+        </Fragment>
+      ))}
     </View>
   )
 }

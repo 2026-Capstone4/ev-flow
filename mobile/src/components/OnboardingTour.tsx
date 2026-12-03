@@ -21,8 +21,6 @@ import { KoreanText } from './KoreanText'
 import { Text } from './Text'
 
 export type TourStep = {
-  /** 제목 앞에 붙는 작은 아이콘. 화면을 짚는 장에서만 보이고, 첫 장(소개)은 쓰지 않음 */
-  icon?: ComponentType<{ size?: number; color?: string }>
   title: string
   /** 범례 아래에 붙는 설명 문장. 없으면 그리지 않음 */
   body?: string
@@ -156,7 +154,7 @@ function getCardTop(
 
 type OnboardingTourProps = {
   steps: TourStep[]
-  /** 건너뛰기 · 시작하기로 안내를 닫을 때 부름 */
+  /** 마지막 장 탭이나 Android 뒤로 가기로 안내를 닫을 때 부름 */
   onClose: () => void
 }
 
@@ -268,7 +266,7 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   const handleNext = () => {
     // 카드가 바뀌는 중에는 무시함. 사라지는 이전 카드를 또 누르면 한 장을 건너뛰거나 마지막 장을 못 보고 닫힘
     if (isChanging) return
-    // 마지막 장의 시작하기는 건너뛰기와 같이 안내를 닫음
+    // 마지막 장에서 누르면 안내를 닫음
     if (isLastStep) {
       onClose()
       return
@@ -340,7 +338,7 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   }, [placedIndex, cardOpacity])
 
   /** 한 장의 카드. 숨겨서 높이를 잴 때와 화면에 보일 때 같은 모양으로 그림 */
-  const renderCard = (index: number, hasHole: boolean, onLayout?: (height: number) => void) => {
+  const renderCard = (index: number, onLayout?: (height: number) => void) => {
     const isLast = index === steps.length - 1
     return (
       <View
@@ -349,23 +347,10 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
         style={CARD_SHADOW}
         className="w-full max-w-[360px] gap-4 rounded-lg border border-white/10 bg-tour-card p-5"
       >
-        {/* 건너뛰기는 오른쪽 위 모서리에 작은 글씨로 띄워, 제목 위에 따로 줄을 두지 않음
-            마지막 장에서는 탭하면 바로 닫혀 건너뛰기와 같은 일이라 숨김 */}
-        {!isLast && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            hitSlop={12}
-            style={{ position: 'absolute', top: 12, right: 12, zIndex: 1 }}
-          >
-            <Text className="font-medium text-[12px] text-tour-ink/70">건너뛰기</Text>
-          </Pressable>
-        )}
-
         {/* 본문의 왼쪽 절반을 탭하면 이전 장, 오른쪽 절반을 탭하면 다음 장
             투명한 두 칸을 본문 위에 덮어, 글자 · 아이콘 어디를 눌러도 위치로만 가림 */}
         <View>
-          <StepContent step={steps[index]} hasHole={hasHole} />
+          <StepContent step={steps[index]} />
           <View className="absolute inset-0 flex-row">
             {/* 스크린리더에서는 두 칸을 이전 장 · 다음 장 버튼으로 읽어, 탭 위치를 몰라도 장을 넘기고 마지막 장에서 안내를 닫을 수 있게 함
                 첫 장은 돌아갈 곳이 없어 이전 칸을 스크린리더에서 숨김 */}
@@ -389,19 +374,19 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   }
 
   return (
-    // 바깥을 탭하면 다음 장으로 넘어감. Android 뒤로 가기(onRequestClose)는 아무 일 안 함 (예전 안내 창과 같음)
-    // 닫으면 위치 권한까지 바로 묻게 되어서, 건너뛰기나 마지막 장 탭으로만 닫음
+    // 바깥을 탭하면 다음 장으로 넘어감. 닫으면 위치 권한까지 바로 묻게 되어서, 화면에서는 마지막 장 탭으로만 닫음
+    // 건너뛰기 버튼은 없앰 (3장이라 금방 끝나고, 좁은 Android 화면에서 제목과 겹침). 대신 Android 뒤로 가기로 닫을 수 있게 함
     // statusBarTranslucent · navigationBarTranslucent로 상태 표시줄 · 하단 바 칸까지 창을 넓혀 지도 홈과 좌표를 맞춤
     <Modal
       transparent
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={() => {}}
+      onRequestClose={onClose}
     >
       <View
         className="flex-1"
-        // 카드 밖 어디를 탭해도 다음 장. 카드 본문 · 건너뛰기처럼 더 안쪽 요소가 먼저 받으면 그쪽이 처리함
+        // 카드 밖 어디를 탭해도 다음 장. 카드 본문처럼 더 안쪽 요소가 먼저 받으면 그쪽이 처리함
         onStartShouldSetResponder={() => true}
         onResponderRelease={handleNext}
         onLayout={(event) => {
@@ -454,7 +439,7 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
             style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 }}
             className="items-center px-6"
           >
-            {renderCard(stepIndex, true, (next) => {
+            {renderCard(stepIndex, (next) => {
               // 같은 높이면 다시 그리지 않음
               if (cardHeight?.index === stepIndex && cardHeight.height === next) return
               setCardHeight({ index: stepIndex, height: next })
@@ -480,7 +465,7 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
             ]}
             className="items-center px-6"
           >
-            {renderCard(placed.index, placed.hole !== null)}
+            {renderCard(placed.index)}
           </Animated.View>
         )}
       </View>
@@ -488,31 +473,16 @@ export function OnboardingTour({ steps, onClose }: OnboardingTourProps) {
   )
 }
 
-type StepContentProps = {
-  step: TourStep
-  /** 화면을 짚는 장인지. 짚는 장은 제목 옆에 작은 아이콘을 붙임 */
-  hasHole: boolean
-}
-
 /** 안내 한 장의 제목 · 설명 · 범례 · 예시 칸 */
-function StepContent({ step, hasHole }: StepContentProps) {
-  const Icon = step.icon
+function StepContent({ step }: { step: TourStep }) {
   return (
     <View className="items-center gap-3">
-      {/* 짚는 장은 제목 앞에 작은 아이콘을 붙여 장마다 무엇을 말하는지 먼저 보이게 함 */}
-      <View className="flex-row items-center justify-center gap-2 px-10">
-        {hasHole && Icon && (
-          <View className="size-7 items-center justify-center rounded-full bg-tour-ink/10">
-            <Icon size={15} color={TOUR_INK} />
-          </View>
-        )}
-        <KoreanText
-          accessibilityRole="header"
-          className="shrink text-center font-bold text-[22px] text-tour-ink"
-        >
-          {step.title}
-        </KoreanText>
-      </View>
+      <KoreanText
+        accessibilityRole="header"
+        className="text-center font-bold text-[22px] text-tour-ink"
+      >
+        {step.title}
+      </KoreanText>
       {/* 범례가 있으면 마커 색 점과 이름을 크게 한 줄로 놓음
           어두운 바탕에서 점 경계가 잘 보이게 흰 테두리를 두르고, 이름은 한 색(tour-ink)으로 씀 */}
       {step.legend && (

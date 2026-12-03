@@ -3,6 +3,7 @@ import { Text } from './Text'
 import { formatWaitTime } from '@ev-flow/core/lib/congestion'
 import { formatDistance, type StationSearchResult } from '@ev-flow/core/lib/stationSearch'
 import { CongestionBadge } from './CongestionBadge'
+import { SummaryDivider } from './SummaryDivider'
 
 type SearchResultRowProps = {
   result: StationSearchResult
@@ -50,15 +51,31 @@ export function SearchResultRow({ result, onPress }: SearchResultRowProps) {
         <Text numberOfLines={1} className="font-bold text-[18px] text-text-primary">
           {station.name}
         </Text>
-        <Text numberOfLines={1} className="font-medium text-[16px] text-text-secondary">
-          <Text className="font-bold text-brand-primary">{distanceNumber}</Text>
-          {distance.slice(distanceNumber.length)}
-          {' · '}
+        {/* 칸 사이는 가운데 점 대신 추천 카드처럼 얇은 세로선. 선이 View라 칸을 가로로 늘어놓음 */}
+        <View className="flex-row items-center gap-2">
+          <Text className="font-medium text-[16px] text-text-secondary">
+            <Text className="font-bold text-brand-primary">{distanceNumber}</Text>
+            {distance.slice(distanceNumber.length)}
+          </Text>
+          <SummaryDivider />
           {/* 예측 시점과 상관없이 지금 비어 있는 충전기 수, 줄 끝에서 잘리지 않게 거리 바로 뒤에 둠 */}
-          <Text className="font-bold text-text-primary">{station.availableChargers}</Text>/
-          {station.totalChargers}대{waitTime && ' · '}
-          {waitTime && boldNumbers(waitTime)}
-        </Text>
+          <Text className="font-medium text-[16px] text-text-secondary">
+            <Text className="font-bold text-text-primary">{station.availableChargers}</Text>/
+            {station.totalChargers}대
+          </Text>
+          {/* 대기 칸은 있을 때만. 자리가 모자라면 이 칸만 줄여 끝을 자름 */}
+          {waitTime && (
+            <>
+              <SummaryDivider />
+              <Text
+                numberOfLines={1}
+                className="min-w-0 shrink font-medium text-[16px] text-text-secondary"
+              >
+                {boldNumbers(waitTime)}
+              </Text>
+            </>
+          )}
+        </View>
       </View>
       {/* 배지가 위로 붙는 모양(self-start)이라 칸으로 감싸 줄 가운데에 둠 */}
       <View>

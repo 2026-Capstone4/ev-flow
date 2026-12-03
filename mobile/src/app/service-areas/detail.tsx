@@ -10,6 +10,7 @@ import { COLORS } from '@ev-flow/core/lib/theme'
 import { BackButton } from '../../components/BackButton'
 import { Button } from '../../components/Button'
 import { ChargerRow } from '../../components/ChargerRow'
+import { DividedText } from '../../components/DividedText'
 import { UpdateStatus } from '../../components/UpdateStatus'
 import { type MapApp, openMapCarRoute } from '../../lib/openMapApp'
 import { KoreanText } from '../../components/KoreanText'
@@ -54,9 +55,13 @@ export default function ServiceAreaDetailScreen() {
           <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 pt-2 pb-8">
             <View className="items-start gap-1.5">
               <Text className="font-bold text-[22px] text-text-primary">{serviceArea.name}</Text>
-              <Text className="font-medium text-sm text-text-secondary">
-                {serviceArea.routeName ?? '노선 미확인'} · 급속 {serviceArea.totalChargers}기
-              </Text>
+              <DividedText
+                items={[
+                  serviceArea.routeName ?? '노선 미확인',
+                  `급속 ${serviceArea.totalChargers}기`,
+                ]}
+                textClassName="font-medium text-sm text-text-secondary"
+              />
               <UpdateStatus updatedAt={updatedAt} isError={isError} />
             </View>
 

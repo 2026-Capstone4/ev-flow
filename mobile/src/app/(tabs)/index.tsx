@@ -5,7 +5,7 @@ import {
   type Region,
 } from '@mj-studio/react-native-naver-map'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { Car, Map as MapIcon, MapPin, Navigation, Route, Timer } from 'lucide-react-native'
+import { LocateFixed, Route, Timer } from 'lucide-react-native'
 import { useMapHomeData } from '@ev-flow/core/hooks/useMapHomeData'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
 import { usePrefetchNationwideServiceAreas } from '@ev-flow/core/hooks/useServiceAreasQuery'
@@ -43,6 +43,7 @@ import { FilterPanel } from '../../components/FilterPanel'
 import { LOCATE_BUTTON_SIZE, LocateButton } from '../../components/LocateButton'
 import { MAP_LEGEND_HEIGHT, MapLegend } from '../../components/MapLegend'
 import { MapNotice } from '../../components/MapNotice'
+import { NavigationIcon } from '../../components/NavigationIcon'
 import {
   ONBOARDING_SAMPLE_RECOMMENDATION,
   OnboardingTour,
@@ -549,7 +550,6 @@ export default function MapHomeScreen() {
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
-        icon: MapPin,
         title: '충전소 혼잡도를 한눈에',
         // 범례 바로 아래에 붙는 설명
         body: '혼잡도와 대기시간을 확인하세요',
@@ -569,7 +569,7 @@ export default function MapHomeScreen() {
         points: [
           // 15 · 30분 후 추천은 서버가 마포구만 지원함 (추천 시트 out_of_area 문구와 같은 범위)
           { icon: Timer, text: '원하는 시점을 선택' },
-          { icon: Navigation, text: '길찾기로 바로 출발' },
+          { icon: NavigationIcon, text: '길찾기로 바로 출발' },
         ],
         measure: measureSheet,
         // 시트는 위쪽 모서리만 둥글고 아래는 하단 탭에 붙어 있음
@@ -577,11 +577,10 @@ export default function MapHomeScreen() {
         holeBottomRadius: 0,
       },
       {
-        icon: Car,
         title: '고속도로 휴게소도 한눈에',
         points: [
-          { icon: Route, text: '노선별로 보기' },
-          { icon: MapIcon, text: '지역별로 모아 보기' },
+          { icon: LocateFixed, text: '가까운 휴게소부터' },
+          { icon: Route, text: '노선별 · 지역별로 보기' },
         ],
         measure: () => measureTourTarget('service-areas-tab'),
         holeRadius: RADIUS.md,

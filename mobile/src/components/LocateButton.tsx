@@ -1,5 +1,5 @@
 import { Crosshair } from 'lucide-react-native'
-import { ActivityIndicator, Pressable } from 'react-native'
+import { Pressable } from 'react-native'
 import { COLORS } from '@ev-flow/core/lib/theme'
 import { createShadow } from '../lib/shadow'
 
@@ -10,12 +10,12 @@ const BUTTON_SHADOW = createShadow(2, 8, 0.15)
 export const LOCATE_BUTTON_SIZE = 44
 
 type LocateButtonProps = {
-  /** 위치를 재는 중이면 도는 표시를 보이고 다시 누를 수 없게 함 */
+  /** 위치를 재는 중이면 다시 누를 수 없게 함. 모양은 바꾸지 않음 */
   isLocating: boolean
   onPress: () => void
 }
 
-/** 지도 우측 하단 현재 위치 버튼. 웹은 아이콘을 돌리지만 앱은 기본 로딩 표시를 씀 (NativeWind 애니메이션은 실험 기능) */
+/** 지도 우측 하단 현재 위치 버튼. 웹은 재는 동안 아이콘을 돌리지만 앱은 아이콘을 고정하고 누름 효과만 둠 */
 export function LocateButton({ isLocating, onPress }: LocateButtonProps) {
   return (
     <Pressable
@@ -28,12 +28,8 @@ export function LocateButton({ isLocating, onPress }: LocateButtonProps) {
       style={[BUTTON_SHADOW, { width: LOCATE_BUTTON_SIZE, height: LOCATE_BUTTON_SIZE }]}
       className="items-center justify-center rounded-full bg-bg-page active:opacity-80"
     >
-      {/* 재는 동안은 도는 표시, 아니면 위치 아이콘 */}
-      {isLocating ? (
-        <ActivityIndicator size="small" color={COLORS['text-secondary']} />
-      ) : (
-        <Crosshair size={22} color={COLORS['text-primary']} />
-      )}
+      {/* 재는 동안에도 아이콘을 바꾸지 않고 그대로 둠. 누를 때 흐려지는 효과(active:opacity-80)만 보임 */}
+      <Crosshair size={22} color={COLORS['text-primary']} />
     </Pressable>
   )
 }

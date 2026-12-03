@@ -33,9 +33,9 @@ export function DistrictPicker({ value, districts, onChange }: DistrictPickerPro
         disabled={!districts}
         onPress={() => setIsOpen(true)}
         hitSlop={4}
-        className="flex-row items-center gap-1 rounded-full border border-border-default bg-bg-page py-1.5 pr-2.5 pl-3 active:opacity-70"
+        className="flex-row items-center gap-1 rounded-full border border-border-default bg-bg-page py-2 pr-2.5 pl-3 active:opacity-70"
       >
-        <Text className="font-bold text-sm text-text-primary">{value}</Text>
+        <Text className="font-bold text-[16px] text-text-primary">{value}</Text>
         <ChevronDown size={16} color={COLORS['text-secondary']} />
       </Pressable>
 
@@ -82,10 +82,23 @@ export function DistrictPicker({ value, districts, onChange }: DistrictPickerPro
                       {item.district}
                     </Text>
                     {/* 확인 불가 충전기가 있는 구만 대수를 보여 줌 */}
+                    {/* 대수 칸은 고정 폭(네 자리까지 여유) 오른쪽 맞춤, 두 글 모두 한 줄로. '확인 불가' 시작 위치와 '기' 끝 위치가 행마다 같음 */}
                     {item.count > 0 && (
-                      <Text className="font-medium text-[14px] text-text-secondary">
-                        확인 불가 {item.count}기
-                      </Text>
+                      <View className="flex-row items-center gap-1">
+                        <Text
+                          numberOfLines={1}
+                          className="flex-shrink-0 font-medium text-[14px] text-text-secondary"
+                        >
+                          확인 불가
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={{ fontVariant: ['tabular-nums'] }}
+                          className="w-[52px] flex-shrink-0 text-right font-medium text-[14px] text-text-secondary"
+                        >
+                          {item.count}기
+                        </Text>
+                      </View>
                     )}
                     <View className="w-5 items-end">
                       {isSelected && <Check size={18} color={COLORS['brand-primary']} />}

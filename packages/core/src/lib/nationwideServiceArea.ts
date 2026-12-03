@@ -1,5 +1,7 @@
 import type { NationwideServiceArea, ServiceAreaCharger } from '../types/serviceArea'
+import type { LatLng } from '../types/geo'
 import { compareKorean } from './compareKorean'
+import { getDistanceMeters } from './distance'
 
 /** 노선별 목록 한 줄 */
 export type RouteSummary = {
@@ -174,4 +176,15 @@ export function searchServiceAreas(areas: NationwideServiceArea[], query: string
         normalize(text).includes(keyword),
       ),
   )
+}
+
+/**
+ * 가까운순 목록. 이중 등록 휴게소는 빼고, 기준 위치에서 직선거리가 가까운 순으로 거리(m)를 붙여 돌려줌
+ * 거리가 같으면 이름순
+ */
+export function sortByDistance(areas: NationwideServiceArea[], origin: LatLng) {
+  return areas
+    .filter((area) => !isDuplicateRegistrationArea(area))
+    .map((area) => ({ area, distanceMeters: getDistanceMeters(origin, area) }))
+    .sort((a, b) => a.distanceMeters - b.distanceMeters || compareKorean(a.area.name, b.area.name))
 }
