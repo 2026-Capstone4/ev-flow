@@ -2,7 +2,15 @@ import * as Location from 'expo-location'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { ChevronRight, LocateFixed, Search, X } from 'lucide-react-native'
 import { type ReactNode, useCallback, useState } from 'react'
-import { Alert, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import {
+  Alert,
+  AppState,
+  Linking,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { Text, TextInput } from '../../components/Text'
 import { DividedText } from '../../components/DividedText'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -50,8 +58,11 @@ export default function ServiceAreaListScreen() {
   // 검색어는 한글 조합이 끊기지 않게 화면 안 상태로 받음. 상세에 갔다 와도 탭 화면이 살아 있어 유지됨
   const [searchText, setSearchText] = useState('')
   // 지도 홈과 같은 사용자 위치. 권한이 없으면 시연 위치(마포구)라 아래 안내로 알려 줌
-  const { userLocation } = useMapView()
+  const { userLocation, isUserLocationMeasured } = useMapView()
   const { isPermitted, requestLocation, isLocating } = useNearbyLocationPermission()
+  // 거리 기준을 그대로 믿어도 되는지. 시연 빌드는 늘 시연 위치라 그대로 두고,
+  // 위치 기능 빌드는 권한이 있고 기기에서 위치를 실제로 쟀을 때만 (위치 서비스 꺼짐 · 아직 못 잼이면 마포구 기본값)
+  const isDistanceFromDevice = !IS_GEOLOCATION_ENABLED || (isPermitted && isUserLocationMeasured)
   const {
     routes,
     regions,
@@ -132,9 +143,9 @@ export default function ServiceAreaListScreen() {
         />
       ) : loadState === 'ready' && view === 'nearby' ? (
         <View className="gap-2">
-          {/* 어디 기준 거리인지 늘 알림. 위치 권한이 없으면 마포구 기준이고, 누를 때만 권한을 물음 */}
-          {/* 권한이 있으면 참고 정보라 상자 없이 목록 머리글로만 둠 (위 갱신 시각 줄과 같은 결) */}
-          {isPermitted ? (
+          {/* 어디 기준 거리인지 늘 알림. 권한이 없거나 아직 위치를 못 재 마포구 기준이면 띠로 알리고, 누를 때만 권한을 물음 */}
+          {/* 기기 위치 기준이면(시연 빌드는 시연 위치) 참고 정보라 상자 없이 목록 머리글로만 둠 (위 갱신 시각 줄과 같은 결) */}
+          {isDistanceFromDevice ? (
             <View className="flex-row items-center gap-1.5 px-1">
               <LocateFixed size={14} strokeWidth={2} color={COLORS['text-secondary']} />
               <Text className="min-w-0 flex-1 font-medium text-[14px] text-text-secondary">
@@ -262,14 +273,32 @@ function useNearbyLocationPermission() {
   const [isPermitted, setIsPermitted] = useState(!IS_GEOLOCATION_ENABLED)
   const { locate, isLocating } = useCurrentLocation()
 
-  // 탭에 들어올 때마다 권한을 다시 봄 (지도 홈 · 설정 앱에서 허용하고 돌아온 경우)
+  // 탭에 들어올 때마다, 그리고 탭을 보는 중 앱이 다시 앞으로 올 때마다 권한을 다시 봄
+  // 설정 앱에서 허용하고 돌아오면 화면 포커스는 그대로라 AppState로 따로 알아챔
   useFocusEffect(
     useCallback(() => {
       // 위치 기능이 꺼진 빌드는 볼 것이 없음
       if (!IS_GEOLOCATION_ENABLED) return
-      Location.getForegroundPermissionsAsync()
-        .then(({ granted }) => setIsPermitted(granted))
-        .catch(() => setIsPermitted(false))
+      let isActive = true
+      const check = () =>
+        Location.getForegroundPermissionsAsync()
+          .then(({ granted }) => {
+            // 확인하는 사이 탭을 떠났으면 바꾸지 않음
+            if (isActive) setIsPermitted(granted)
+          })
+          .catch(() => {
+            // 확인 자체가 실패하면 권한이 없는 것으로 보고 안내를 띄움
+            if (isActive) setIsPermitted(false)
+          })
+      check()
+      const subscription = AppState.addEventListener('change', (status) => {
+        // 앱이 다시 앞으로 왔을 때만 봄
+        if (status === 'active') check()
+      })
+      return () => {
+        isActive = false
+        subscription.remove()
+      }
     }, []),
   )
 
