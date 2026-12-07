@@ -7,6 +7,7 @@ import {
   isDotStation,
   isHiddenZoom,
   isInView,
+  planMarkers,
   toMarkerKey,
   toViewBounds,
   toZIndex,
@@ -126,7 +127,10 @@ export function useStationMarkers(
       const rect = element.getBoundingClientRect()
       const station = layer.findStationAtPoint(event.clientX - rect.left, event.clientY - rect.top)
       // 점은 작아 상세 대신 그 위치로 확대해 숫자 마커를 보여 줌
-      if (station) map.morph(new maps.LatLng(station.lat, station.lng), DOT_TAP_ZOOM)
+      // 숫자 상한(300)을 넘어 줌 14 이상에서 생긴 점이면 줌은 두고 가운데로만 옮김 (가운데 가까운 순으로 숫자가 남아 숫자로 바뀜)
+      if (station) {
+        map.morph(new maps.LatLng(station.lat, station.lng), Math.max(map.getZoom(), DOT_TAP_ZOOM))
+      }
     }
     element.addEventListener('pointerdown', handlePointerDown)
     element.addEventListener('pointerup', handlePointerUp)
@@ -164,17 +168,29 @@ export function useStationMarkers(
     const view = readViewBounds(map)
     const zoom = map.getZoom()
     const isHidden = isHiddenZoom(zoom)
-    const dots: Station[] = []
+    const isPinned = (station: Station) => recommendedIds?.has(station.stationId) ?? false
+    // 화면 안 충전소를 숫자(HTML 마커) · 점(캔버스)으로 나눔. 너무 멀리 보면 화면 안이라도 그리지 않음
+    // 숫자 마커가 상한을 넘으면(전국으로 넓혔을 때 도심) 추천 > 가운데 가까운 순으로 남기고 나머지는 점
+    // 캔버스는 점이 많아도 가벼워서 묶지 않음 (maxDots: Infinity)
+    // 화면 가운데. 여유를 위아래 · 좌우 같은 비율로 더해서 여유 범위의 가운데와 같음
+    const center = { lat: (view.south + view.north) / 2, lng: (view.west + view.east) / 2 }
+    const plan = planMarkers(
+      isHidden ? [] : stations.filter((station) => isInView(station, view)),
+      {
+        zoom,
+        center,
+        isDot: () => isDotStation(zoom, false),
+        isPinned,
+        maxDots: Infinity,
+      },
+    )
+    const numberIds = new Set(plan.numbers.map((station) => station.stationId))
 
     stations.forEach((station) => {
       nextIds.add(station.stationId)
-      const isRecommended = recommendedIds?.has(station.stationId) ?? false
-      // 너무 멀리 보면 화면 안이라도 그리지 않음
-      const isInScreen = !isHidden && isInView(station, view)
-      // 점으로 그릴 충전소는 캔버스로 넘기고 HTML 마커는 숨김
-      const isDot = isInScreen && isDotStation(zoom, station, isRecommended)
-      if (isDot) dots.push(station)
-      const isVisible = isInScreen && !isDot
+      const isRecommended = isPinned(station)
+      // 숫자로 남은 충전소만 HTML 마커로 보이고, 나머지(화면 밖 · 점)는 숨김
+      const isVisible = numberIds.has(station.stationId)
       const entry = entries.get(station.stationId)
 
       // 처음 보는 충전소면 마커를 새로 만듦. 화면 밖이면 들어올 때까지 미룸
@@ -185,7 +201,7 @@ export function useStationMarkers(
           position: new maps.LatLng(station.lat, station.lng),
           title: station.name,
           icon: toMarkerIcon(station, isRecommended),
-          zIndex: toZIndex(station, isRecommended),
+          zIndex: toZIndex(isRecommended),
         })
         // 클릭 시점의 최신 충전소 정보를 넘기도록 목록에서 다시 꺼냄
         const listener = maps.Event.addListener(marker, 'click', () => {
@@ -217,7 +233,7 @@ export function useStationMarkers(
       if (entry.key !== key) {
         entry.marker.setIcon(toMarkerIcon(station, isRecommended))
         // 추천이 되거나 빠지면 겹침 순서도 맞춰 줌
-        entry.marker.setZIndex(toZIndex(station, isRecommended))
+        entry.marker.setZIndex(toZIndex(isRecommended))
         entry.key = key
       }
       // 좌표 · 이름은 거의 바뀌지 않지만 바뀌었으면 맞춰 줌
@@ -243,7 +259,7 @@ export function useStationMarkers(
       entries.delete(stationId)
     })
 
-    dotLayerRef.current?.setStations(dots)
+    dotLayerRef.current?.setStations(plan.dots)
   }, [map, stations, viewVersion, recommendedIds])
 
   // 지도 이동 · 확대가 끝날 때마다(viewVersion) 다시 그려지므로 그때의 줌으로 판단

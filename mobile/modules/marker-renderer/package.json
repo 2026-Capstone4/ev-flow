@@ -1,0 +1,7 @@
+{
+  "name": "marker-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "지도 충전소 마커 알약 그림(N/M)을 실행 중에 PNG로 그리는 로컬 Expo 모듈",
+  "main": "index.ts"
+}

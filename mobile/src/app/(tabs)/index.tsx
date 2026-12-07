@@ -9,7 +9,14 @@ import { LocateFixed, Route, Timer } from 'lucide-react-native'
 import { useMapHomeData } from '@ev-flow/core/hooks/useMapHomeData'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
 import { usePrefetchNationwideServiceAreas } from '@ev-flow/core/hooks/useServiceAreasQuery'
-import { isDotStation, isInView, toViewBounds } from '@ev-flow/core/lib/mapMarkers'
+import {
+  isDotStation,
+  isHiddenZoom,
+  isInView,
+  planMarkers,
+  toViewBounds,
+  type MarkerCluster,
+} from '@ev-flow/core/lib/mapMarkers'
 import {
   APP_ONBOARDING_STORAGE_KEY,
   hasSeenOnboarding,
@@ -67,6 +74,18 @@ import {
 import { CoverageMask } from '../../map/CoverageMask'
 import { KOREA_EXTENT } from '../../map/koreaExtent'
 import { getPillSize, StationMarker } from '../../map/StationMarker'
+import { ClusterMarker, toClusterText } from '../../map/ClusterMarker'
+import { ZoomInNotice } from '../../components/ZoomInNotice'
+import { useProgressiveMount } from '../../map/useProgressiveMount'
+import { FAKE_STATION_COUNT, makeFakeStations } from '../../dev/fakeStations'
+import {
+  getRenderedPill,
+  requestPills,
+  toCountText,
+  useRenderedPillsVersion,
+  type PillRequest,
+} from '../../map/markerPills'
+import type { MarkerColor } from '../../map/markerImages'
 import { toAppZoom, toWebZoomLevel } from '../../map/zoom'
 
 /** 첫 화면 줌 (웹 기준). 웹 지도 홈과 같은 넓이가 보이게 앱 줌으로 바꿔 씀 */
@@ -78,19 +97,29 @@ const INITIAL_WEB_ZOOM = 14
  */
 const MIN_APP_ZOOM = 5.5
 
-/** 화면 위아래 · 좌우로 화면 크기의 50%씩 더 넓게 마커를 미리 그림. 지도를 끌 때 마커가 늦게 뜨지 않게 함 (웹은 30%) */
-const VIEW_MARGIN_RATIO = 0.5
+/**
+ * 화면 위아래 · 좌우로 화면 크기의 40%씩 더 넓게 마커를 미리 그림. 지도를 끌 때 마커가 늦게 뜨지 않게 함 (웹은 30%)
+ * 12/7 50% → 40%: 미리 그리는 넓이가 화면의 4배 → 3.24배로 줄어 마커 수 · 점 묶음 기준(1,500개)까지 여유가 생김
+ */
+const VIEW_MARGIN_RATIO = 0.4
+
+/** 묶음 마커를 누르면 이만큼 줌을 올림. 칸 한 변이 1/4로 줄어 대부분 묶음이 풀림 */
+const CLUSTER_TAP_ZOOM_STEP = 2
+
+/** 지도에 올리는 마커 하나. 충전소(숫자 · 점) 또는 묶음 */
+type MarkerItem =
+  { kind: 'number' | 'dot'; station: Station } | { kind: 'cluster'; cluster: MarkerCluster }
 
 /**
- * 이 웹 줌 이하에서는 마포 충전소도 숫자 대신 점으로 그림 (앱 줌 11 미만, 화면 가로 약 12km 넘게 보일 때)
- * 마포 숫자 마커가 한곳에 뭉쳐 덩어리가 되지 않게 함. 추천 Top 3는 눈에 띄게 숫자 그대로 둠
+ * 마커 키. 충전소는 숫자든 점이든 같은 키라, 줌을 바꿔 숫자 ↔ 점이 돼도 마커를 새로 만들지 않고 모양만 바꿈
+ * 묶음은 충전소 ID와 겹치지 않게 앞에 표시를 붙임
  */
-const MAPO_DOT_MAX_ZOOM = 11
+const toMarkerItemKey = (item: MarkerItem) =>
+  item.kind === 'cluster' ? `cluster:${item.cluster.id}` : item.station.stationId
 
-/** 이 충전소를 점으로 그릴지. core 기준(마포 밖, 웹 줌 13 이하)에 더해 멀리 보면 마포도 점 */
-const isDotMarker = (webZoomLevel: number, station: Station, isRecommended: boolean) =>
-  isDotStation(webZoomLevel, station, isRecommended) ||
-  (webZoomLevel <= MAPO_DOT_MAX_ZOOM && !isRecommended)
+/** 마커 색. 추천이면 추천 색, 아니면 혼잡도 색 */
+const toMarkerColor = (station: Station, isRecommended: boolean): MarkerColor =>
+  isRecommended ? 'recommended' : station.congestion
 
 /** 상태 표시줄 아래 검색창까지 띄우는 여백 (웹 top-4) */
 const TOP_GAP = 16
@@ -173,7 +202,7 @@ export default function MapHomeScreen() {
   // 시연 위치로 먼저 부르면 실제 위치로 한 번 더 불러야 해서 호출을 아낌. 위치 기능이 꺼진 빌드는 바로 부름
   const [isStartLocateDone, setIsStartLocateDone] = useState(!IS_GEOLOCATION_ENABLED)
   const {
-    stations,
+    stations: realStations,
     allStations,
     updatedAt,
     isStationsError,
@@ -181,6 +210,13 @@ export default function MapHomeScreen() {
     recommendedIds,
     recommendState,
   } = useMapHomeData(horizon, filters, isStartLocateDone)
+  // 성능 측정용 가짜 충전소 (개발 빌드에서 EXPO_PUBLIC_FAKE_STATIONS를 넣었을 때만). 지도 마커에만 붙임
+  const fakeStations = useMemo(() => makeFakeStations(FAKE_STATION_COUNT), [])
+  const stations = useMemo(
+    () =>
+      realStations && fakeStations.length > 0 ? [...realStations, ...fakeStations] : realStations,
+    [realStations, fakeStations],
+  )
   // 지도 충전소를 받은 뒤 휴게소 목록도 미리 받아 둬서, 휴게소 탭을 열면 바로 목록이 보이게 함
   usePrefetchNationwideServiceAreas(updatedAt !== null)
 
@@ -199,12 +235,14 @@ export default function MapHomeScreen() {
   // 추천 시트 펼침 높이 상한을 정하려고 지도 영역 높이를 잼
   const [containerHeight, setContainerHeight] = useState(0)
 
+  // 웹 줌 12 미만(앱 줌 11 미만, 화면 가로 약 12km 넘게 보일 때)이면 충전소 마커를 숨기고 확대 안내를 띄움 (웹과 같은 기준)
+  // 2026-12-07 결정: 전국으로 넓혀도 멀리 볼 때 마커 수천 개를 그리지 않게 함. 그 전(11/21)에는 앱만 멀리서도 모두 그렸음
+  const isZoomedOut = isHiddenZoom(camera.webZoomLevel)
+
   // 화면 범위(+ 주변 여유)에 든 충전소만 마커로 그림
-  // 웹은 웹 줌 11 이하에서 마커를 숨기지만, 앱은 멀리 봐도 모두 그림 (2026-11-21 실기기에서 서울 전체 넓이로 확인)
-  // 최소 줌 5.5(대한민국 전체)까지 멀어져도 충전소는 서울 안에만 있어, 그리는 개수는 서울 전체를 볼 때와 같음
   const visibleStations = useMemo(() => {
-    // 처음 카메라 범위를 받기 전이면 그리지 않음
-    if (!stations || !camera.region) return []
+    // 처음 카메라 범위를 받기 전이거나 너무 멀리 보면 그리지 않음 (추천은 아래 markerPlan에서 따로 남김)
+    if (!stations || !camera.region || isHiddenZoom(camera.webZoomLevel)) return []
     const { latitude, longitude, latitudeDelta, longitudeDelta } = camera.region
     const view = toViewBounds(
       { lat: latitude, lng: longitude },
@@ -213,6 +251,9 @@ export default function MapHomeScreen() {
     )
     return stations.filter((station) => isInView(station, view))
   }, [stations, camera])
+
+  // 숫자 알약을 실행 중에 그려 두고, 새 알약이 생기면 지도 홈을 다시 그려 마커에 넘김
+  useRenderedPillsVersion()
 
   // 카메라가 멈췄을 때만 범위를 다시 계산함. 움직이는 동안은 SDK가 그대로 옮겨 그림
   const handleCameraIdle = useCallback(({ zoom, region }: { zoom?: number; region: Region }) => {
@@ -399,6 +440,10 @@ export default function MapHomeScreen() {
   // 성공 · 실패와 상관없이 끝나면 첫 추천을 부름 (찾았으면 그 위치, 못 찾았으면 시연 위치)
   const hasLocatedOnStartRef = useRef(false)
   const isOnboardingVisible = isOnboardingOpen || showOnboarding === '1'
+  /** 추천 색으로 그릴 마커인지. 안내 중에는 1장이 짚은 마커도 추천 색으로 그림 (알약 크기는 색과 상관없어 짚은 칸은 그대로) */
+  const isRecommendedMarker = (station: Station) =>
+    recommendedIds.has(station.stationId) ||
+    (isOnboardingVisible && station.stationId === tourMarkerId)
 
   // 새 버전 안내는 첫 방문 안내가 완전히 닫힌 뒤에만 띄움. 안내를 다시 열면 그동안 바로 숨김
   // 닫힌 상태가 0.5초 이어졌는지를 따로 두고, 지금 안내가 떠 있는지와 함께 봄
@@ -469,12 +514,80 @@ export default function MapHomeScreen() {
     [openStation],
   )
 
+  // 화면 안 충전소를 숫자 · 점 · 묶음으로 나눔 (core planMarkers)
+  // 숫자 마커가 상한(300)을 넘으면 추천 > 가운데 가까운 순으로 남기고, 점이 상한(1,500)을 넘으면 격자로 묶음
+  // 서울만 있는 지금은 거의 걸리지 않고, 전국으로 넓혔을 때 한 화면에 마커 수천 개가 생기지 않게 막아 둠
+  const markerPlan = useMemo(() => {
+    // 처음 카메라 범위를 받기 전이면 그릴 게 없음
+    if (!camera.region) return { numbers: [], dots: [], clusters: [] }
+    // 너무 멀리 보면 추천 마커만 숫자로 남김. 추천 충전소를 지도에서 계속 찾을 수 있게 함
+    if (isZoomedOut) {
+      return { numbers: (stations ?? []).filter(isRecommendedMarker), dots: [], clusters: [] }
+    }
+    const { latitude, longitude, latitudeDelta, longitudeDelta } = camera.region
+    return planMarkers(visibleStations, {
+      zoom: camera.webZoomLevel,
+      center: { lat: latitude + latitudeDelta / 2, lng: longitude + longitudeDelta / 2 },
+      isDot: () => isDotStation(camera.webZoomLevel, false),
+      isPinned: isRecommendedMarker,
+    })
+    // isRecommendedMarker는 recommendedIds · tourMarkerId · 안내 표시 여부로 정해져서 그 값들을 넣음
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stations, visibleStations, camera, recommendedIds, tourMarkerId, isOnboardingVisible])
+
+  // 마커에 쓸 알약을 그려 달라고 함. 화면 안 숫자 · 묶음을 앞에 넣어 먼저 그리고, 범위 안 나머지 충전소는 뒤에 넣음
+  // 이미 그린 알약은 markerPills가 건너뛰어서, 폴링으로 목록이 새로 와도 바뀐 숫자만 새로 그림
+  useEffect(() => {
+    // 충전소 목록을 아직 못 받았으면 그릴 게 없음
+    if (!stations) return
+    const numbers = markerPlan.numbers.map((station): PillRequest => ({
+      color: toMarkerColor(station, isRecommendedMarker(station)),
+      text: toCountText(station),
+    }))
+    const clusters = markerPlan.clusters.map((cluster): PillRequest => ({
+      color: 'cluster',
+      text: toClusterText(cluster.count),
+    }))
+    // 지금은 점이지만 화면 범위(+여유) 안에 있는 충전소. 확대하면 바로 숫자로 바뀌니 미리 그려 둠
+    // 전체 목록을 돌지 않아서 전국으로 넓혀도 폴링마다 수만 곳을 훑지 않음
+    const rest = visibleStations.map((station): PillRequest => ({
+      color: station.congestion,
+      text: toCountText(station),
+    }))
+    requestPills([...numbers, ...clusters, ...rest])
+    // isRecommendedMarker는 markerPlan을 만들 때와 같은 값이라 markerPlan이 바뀔 때만 다시 부름
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stations, visibleStations, markerPlan])
+
+  /** 묶음 마커를 누르면 그 자리로 두 단계 확대해 묶음을 풀어 보여 줌 */
+  const handleClusterTap = useCallback(
+    (cluster: MarkerCluster) =>
+      mapRef.current?.animateCameraTo({
+        latitude: cluster.lat,
+        longitude: cluster.lng,
+        zoom: toAppZoom(camera.webZoomLevel + CLUSTER_TAP_ZOOM_STEP),
+      }),
+    [camera.webZoomLevel],
+  )
+
+  // 지도에 올릴 마커 목록. 숫자(추천 포함) → 묶음 → 점 순서라, 나눠 올릴 때 중요한 마커가 먼저 보임
+  const markerItems = useMemo(
+    (): MarkerItem[] => [
+      ...markerPlan.numbers.map((station): MarkerItem => ({ kind: 'number', station })),
+      ...markerPlan.clusters.map((cluster): MarkerItem => ({ kind: 'cluster', cluster })),
+      ...markerPlan.dots.map((station): MarkerItem => ({ kind: 'dot', station })),
+    ],
+    [markerPlan],
+  )
+  // 새로 생기는 마커는 프레임마다 나눠 올림. 줌을 바꿀 때 마커 수백~천여 개를 한 번에 만들어 멈칫하던 것을 막음
+  const mountedMarkers = useProgressiveMount(markerItems, toMarkerItemKey)
+
   // 첫 방문 안내가 짚을 칸을 잴 때 쓰는 최신 값. 안내 단계 목록을 한 번만 만들려고 ref로 읽음
   const containerRef = useRef<ViewInstance>(null)
-  const tourStateRef = useRef({ visibleStations, recommendedIds, camera })
+  const tourStateRef = useRef({ numberStations: markerPlan.numbers, recommendedIds, camera })
   useEffect(() => {
-    tourStateRef.current = { visibleStations, recommendedIds, camera }
-  }, [visibleStations, recommendedIds, camera])
+    tourStateRef.current = { numberStations: markerPlan.numbers, recommendedIds, camera }
+  }, [markerPlan, recommendedIds, camera])
 
   /**
    * 화면에 보이는 숫자 마커 중 가운데에서 가까운 하나의 칸을 잼
@@ -483,7 +596,7 @@ export default function MapHomeScreen() {
   const measureNearMarker = useCallback(async (): Promise<TourRect | null> => {
     const map = mapRef.current
     const container = containerRef.current
-    const { visibleStations: shown, recommendedIds: picked, camera: current } = tourStateRef.current
+    const { numberStations: shown, recommendedIds: picked, camera: current } = tourStateRef.current
     // 지도 · 카메라 범위를 아직 못 받았으면 고를 마커가 없음. 예전에 짚은 마커도 추천 색에서 되돌림
     if (!map || !container || !current.region) {
       setTourMarkerId(null)
@@ -494,8 +607,7 @@ export default function MapHomeScreen() {
     const candidates = shown
       // 이미 추천 마커인 곳은 빼고 숫자 마커만 고름. 고른 마커는 안내 중에 추천 색으로 바꿔 그림
       .filter(
-        (station) =>
-          !picked.has(station.stationId) && !isDotMarker(current.webZoomLevel, station, false),
+        (station) => !picked.has(station.stationId) && !isDotStation(current.webZoomLevel, false),
       )
       .sort(
         (a, b) =>
@@ -627,18 +739,32 @@ export default function MapHomeScreen() {
           }}
         >
           <CoverageMask onTap={IS_MAP_TAP_BY_TOUCH ? undefined : minimizeSheet} />
-          {visibleStations.map((station) => {
-            // 안내 중에는 1장이 짚은 마커도 추천 색으로 그림 (알약 크기는 색과 상관없어 짚은 칸은 그대로)
-            const isRecommended =
-              recommendedIds.has(station.stationId) ||
-              (isOnboardingVisible && station.stationId === tourMarkerId)
+          {mountedMarkers.map((item) => {
+            // 묶음 마커
+            if (item.kind === 'cluster') {
+              return (
+                <ClusterMarker
+                  key={toMarkerItemKey(item)}
+                  cluster={item.cluster}
+                  pill={getRenderedPill('cluster', toClusterText(item.cluster.count))}
+                  onTap={handleClusterTap}
+                />
+              )
+            }
+            const { station } = item
+            const isRecommended = item.kind === 'number' && isRecommendedMarker(station)
             return (
               <StationMarker
-                key={station.stationId}
+                key={toMarkerItemKey(item)}
                 station={station}
                 isRecommended={isRecommended}
-                isDot={isDotMarker(camera.webZoomLevel, station, isRecommended)}
+                isDot={item.kind === 'dot'}
                 isHideCollided={IS_HIDE_COLLIDED}
+                pill={
+                  item.kind === 'number'
+                    ? getRenderedPill(toMarkerColor(station, isRecommended), toCountText(station))
+                    : undefined
+                }
                 onTap={handleMarkerTap}
               />
             )
@@ -758,6 +884,12 @@ export default function MapHomeScreen() {
           <ChargerIssuesButton onPress={() => router.push('/charger-issues')} />
         </View>
         {notice && <MapNotice key={notice.id} message={notice.message} />}
+        {/* 너무 멀리 봐서 충전소 마커를 숨긴 동안 확대 안내를 띄움 */}
+        {isZoomedOut && (
+          <View pointerEvents="none" className="self-center">
+            <ZoomInNotice />
+          </View>
+        )}
       </View>
       {/* 처음 들어왔거나, 더보기의 "사용법 다시 보기"로 왔으면(?showOnboarding=1) 안내를 띄움 */}
       {isOnboardingVisible && <OnboardingTour steps={tourSteps} onClose={closeOnboarding} />}

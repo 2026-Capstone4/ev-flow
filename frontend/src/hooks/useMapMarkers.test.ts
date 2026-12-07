@@ -262,6 +262,16 @@ describe('useStationMarkers', () => {
     expect(morph).toHaveBeenCalledWith(expect.objectContaining({ lat: 37.55, lng: 126.9 }), 14)
   })
 
+  it('숫자 상한으로 줌 14 이상에서 생긴 점을 탭하면 줌은 그대로 두고 가운데로만 옮김', () => {
+    zoom = 16
+    renderHook(() => useStationMarkers(map, [station('A')]))
+    dotLayer.findStationAtPoint.mockReturnValue(station('A'))
+
+    tapMap(100, 200)
+
+    expect(morph).toHaveBeenCalledWith(expect.objectContaining({ lat: 37.55, lng: 126.9 }), 16)
+  })
+
   it('끌거나 숫자 마커를 누른 건 점 탭으로 보지 않음', () => {
     zoom = 12
     renderHook(() => useStationMarkers(map, [station('A')]))
@@ -300,30 +310,14 @@ describe('useStationMarkers', () => {
     expect(FakeMarker.created).toHaveLength(1)
   })
 
-  it('점 구간(줌 12 · 13)에서도 마포 충전소는 숫자 마커로 그리고 위로 올림', () => {
+  it('점 구간(줌 12 · 13)에서는 마포 충전소도 다른 지역처럼 점으로 그림', () => {
     zoom = 12
     renderHook(() =>
       useStationMarkers(map, [station('MAPO', { predictionAvailable: true }), station('SEOUL')]),
     )
-    const [mapo] = FakeMarker.created
 
-    expect(FakeMarker.created).toHaveLength(1)
-    expect((mapo.options as { icon: { content: string } }).icon.content).toContain('>1/2<')
-    expect(mapo.options).toEqual(expect.objectContaining({ zIndex: 1 }))
-    expect(lastDotIds()).toEqual(['SEOUL'])
-  })
-
-  it('점 구간에서 마포 숫자 마커를 누르면 상세를 엶', () => {
-    zoom = 12
-    const onSelect = vi.fn()
-    renderHook(() =>
-      useStationMarkers(map, [station('MAPO', { predictionAvailable: true })], onSelect),
-    )
-
-    handlers.get(FakeMarker.created[0])?.()
-
-    expect(morph).not.toHaveBeenCalled()
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ stationId: 'MAPO' }))
+    expect(FakeMarker.created).toHaveLength(0)
+    expect(lastDotIds()).toEqual(['MAPO', 'SEOUL'])
   })
 
   it('줌 11 이하에서는 마포 충전소도 숨김', () => {
@@ -351,8 +345,9 @@ describe('useStationMarkers 추천 충전소', () => {
 
     expect(optionsOf(b).icon.content).toContain('bg-marker-recommended')
     expect(optionsOf(a).icon.content).not.toContain('bg-marker-recommended')
-    // 추천(2) > 마포(1)
+    // 추천(1) > 나머지(0). 마포(A)라고 올리지 않음
     expect(optionsOf(b).zIndex).toBeGreaterThan(optionsOf(a).zIndex)
+    expect(optionsOf(a).zIndex).toBe(0)
   })
 
   it('추천이 되거나 빠지면 그 마커만 아이콘 · 겹침 순서를 고침', () => {
@@ -365,7 +360,7 @@ describe('useStationMarkers 추천 충전소', () => {
     rerender({ ids: new Set(['A']) })
 
     expect(a.setIcon).toHaveBeenCalledOnce()
-    expect(a.setZIndex).toHaveBeenLastCalledWith(2)
+    expect(a.setZIndex).toHaveBeenLastCalledWith(1)
     expect(b.setIcon).not.toHaveBeenCalled()
 
     rerender({ ids: new Set<string>() })

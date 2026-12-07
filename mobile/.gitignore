@@ -8,6 +8,8 @@ expo-env.d.ts
 # 네이티브 폴더는 app.config.ts로 만들어지므로 저장소에 넣지 않음 (expo prebuild · run:ios)
 /ios
 /android
+# 로컬 Expo 모듈(modules/)의 Android 빌드 결과. 앱 빌드 때 모듈 폴더 안에 생김
+/modules/*/android/build
 
 # 서명 · 인증 파일
 *.p8
