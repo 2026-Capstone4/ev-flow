@@ -12,7 +12,8 @@ AdminRegion = Literal["all", "seoul", "city", "service_area"]
 AdminPeriod = Literal["day", "week"]  # day = 오늘 · week = 이용률 최근 4주, 결측 최근 7일
 CollectionTargetName = Literal["city", "live", "service_area"]
 
-# 서울 구 코드(충전기 API zscode) → 이름 - region=seoul 안의 구 선택(district). 마포구만 city, 나머지는 live
+# 서울 구 코드(충전기 API zscode) → 이름 - region=seoul 안의 구 선택(district)
+# 마포구만 city, 나머지는 live
 SEOUL_DISTRICTS = {
     "11110": "종로구",
     "11140": "중구",
@@ -56,7 +57,7 @@ class PeriodRange(CamelModel):
 class UtilizationBucket(CamelModel):
     bucket: int  # day: 0~23시 · week: 0 = 월요일 ~ 6 = 일요일
     label: str
-    occupancy_rate: float | None  # 충전 중 ÷ (사용 가능 + 충전 중). 관측이 없으면 null
+    occupancy_rate: float | None  # 충전 중 ÷ (사용 가능 + 충전 중), 관측이 없으면 null
     observation_count: int  # 분모에 들어간 관측 수
 
 
@@ -78,7 +79,7 @@ class AdminCharger(CamelModel):
     district_name: str | None
     charger_id: str
     status: ChargerStatus
-    stat: str | None  # API 원본 상태 코드. 마지막 성공 회차에 행이 없으면 null
+    stat: str | None  # API 원본 상태 코드, 마지막 성공 회차에 행이 없으면 null
     unstable: bool  # 원천 데이터 문제로 2↔9를 반복하는 충전기 (사용자 API와 같은 기준)
     today_occupancy_rate: float | None
     stat_updated_at: KstDatetime | None  # API statUpdDt - 운영사마다 갱신 방식이 달라 참고용

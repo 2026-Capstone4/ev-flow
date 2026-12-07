@@ -14,9 +14,10 @@ from app.schemas.admin import (
 )
 from app.services import admin as admin_service
 
-# 운영자 대시보드 10~13번 (docs/api/admin.md) - 전부 로그인 필요, 쿠키가 없거나 만료면 401 UNAUTHORIZED.
-# region · period · district가 목록에 없는 값이면 422 VALIDATION_ERROR. district(구)는 10 · 11번만 -
-# 서울은 한 번에 수집해 수집 상태 · 결측(12 · 13번)은 구로 나뉘지 않음. 14번 imputed-count는 만들지 않기로 함 (2026-11-25)
+# 운영자 대시보드 10~13번 (docs/api/admin.md) - 전부 로그인 필요, 쿠키가 없거나 만료면 401 UNAUTHORIZED
+# region · period · district가 목록에 없는 값이면 422 VALIDATION_ERROR
+# district(구)는 10 · 11번만 - 서울은 한 번에 수집해 수집 상태 · 결측(12 · 13번)은 구로 나뉘지 않음
+# 14번 imputed-count는 만들지 않기로 함 (2026-11-25)
 # 휴게소는 같은 district에 시도 코드(2자리)를 받음 - 전국을 한 번에 수집해 12 · 13번은 역시 안 나뉨 (2026-11-28)
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 

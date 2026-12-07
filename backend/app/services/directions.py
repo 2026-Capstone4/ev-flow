@@ -1,13 +1,17 @@
 """길찾기 호출 - 길찾기(POST /routes)와 추천 이동시간이 같이 씀 (MAP-02)
 
-- 제공자: .env DIRECTIONS_PROVIDER로 고름. kakao(카카오모빌리티 자동차 길찾기, 기본) · naver(네이버 Directions 5).
-  둘 다 같은 Route([위도, 경도] 경로)를 돌려줘 화면 · 추천 코드는 제공자를 모름. 바꿀 때는 .env만 고치고 재시작
-- 캐시 없음 (2026-11-22 결정): 카카오 데브톡 151653 "임시 캐싱 등의 방법으로 API 호출 및 이용은 금지" 답변에 맞춤.
+- 제공자: .env DIRECTIONS_PROVIDER로 고름
+  kakao(카카오모빌리티 자동차 길찾기, 기본) · naver(네이버 Directions 5)
+  둘 다 같은 Route([위도, 경도] 경로)를 돌려줘 화면 · 추천 코드는 제공자를 모름
+  바꿀 때는 .env만 고치고 재시작
+- 캐시 없음 (2026-11-22 결정): 카카오 데브톡 151653 "임시 캐싱 등의 방법으로 API 호출 및 이용은 금지" 답변에 맞춤
   결과는 받은 요청에만 쓰고 저장하지 않음
 - 추천 이동시간은 카카오 다중 목적지 길찾기 1회(최대 30곳 · 반경 10km, 경로선 없음)로 받음 - 1회 = 쿼터 1건
-- 하루 예산: 실제 호출만 서버 전체에서 KST 하루 단위로 셈. 카운터 세 개를 따로 둠
+- 하루 예산: 실제 호출만 서버 전체에서 KST 하루 단위로 셈
+  카운터 세 개를 따로 둠
   - multi: 다중 목적지 (DIRECTIONS_MULTI_DAILY_LIMIT) - 넘으면 추천이 자동차 길찾기로 이어 씀
-  - route: 길찾기 화면 (DIRECTIONS_ROUTE_DAILY_LIMIT) - 넘으면 503. 추천이 이 몫을 쓰지 않음
+  - route: 길찾기 화면 (DIRECTIONS_ROUTE_DAILY_LIMIT) - 넘으면 503
+    추천이 이 몫을 쓰지 않음
   - rec_car: 추천 이어 쓰기 (DIRECTIONS_REC_CAR_DAILY_LIMIT) - 넘으면 추천은 직선거리 추정
 - Redis 장애 시 카운터를 건너뛰고 호출만 함 - 길찾기 자체는 막지 않음
 """
@@ -60,7 +64,8 @@ class Route:
     duration_sec: int
     distance_m: int
     path: list[tuple[float, float]]  # [위도, 경도] - 두 제공자 원본은 [경도, 위도]
-    # 제공자를 부른 시각(ISO, UTC) - 추천에서 AI 채점 함수가 경로 나이(30분 미만)를 봄. 캐시가 없어 늘 방금 시각
+    # 제공자를 부른 시각(ISO, UTC) - 추천에서 AI 채점 함수가 경로 나이(30분 미만)를 봄
+    # 캐시가 없어 늘 방금 시각
     fetched_at: str | None = None
 
 
@@ -99,7 +104,8 @@ def _limit(budget: str) -> int:
 def reserve(budget: str, n: int = 1) -> None:
     """오늘(KST) 예산에서 n건을 한 번에 잡음 - 남은 몫이 n보다 적으면 되돌리고 503
 
-    실패한 호출도 셈 (제공자 쪽에서도 호출로 잡힘). 추천 이어 쓰기는 후보 수만큼 먼저 잡아 둔 뒤 부름
+    실패한 호출도 셈 (제공자 쪽에서도 호출로 잡힘)
+    추천 이어 쓰기는 후보 수만큼 먼저 잡아 둔 뒤 부름
     """
     key = f"directions:count:{budget}:{_today()}"
     try:
@@ -220,7 +226,8 @@ def _request_kakao(origin: tuple[float, float], dest: tuple[float, float]) -> Ro
     try:
         route = resp.json()["routes"][0]
         code = route.get("result_code")
-        # 출발지와 도착지가 5m 이내 - 이미 충전소에 있음. 0분 · 두 점 경로
+        # 출발지와 도착지가 5m 이내 - 이미 충전소에 있음
+        # 0분 · 두 점 경로
         if code == KAKAO_SAME_PLACE_CODE:
             return Route(0, 0, [origin, dest])
         # 도로가 없거나 교통 장애로 경로를 못 찾음 - 404
@@ -273,9 +280,11 @@ _REQUESTERS = {"naver": _request_naver, "kakao": _request_kakao}
 def get_route(
     origin: tuple[float, float], dest: tuple[float, float], budget: str | None = ROUTE
 ) -> Route:
-    """출발 좌표 → 충전소 경로. 부를 때마다 제공자를 부름 (캐시 없음)
+    """출발 좌표 → 충전소 경로
+    부를 때마다 제공자를 부름 (캐시 없음)
 
-    budget: 셀 하루 예산 이름. None은 부른 쪽이 reserve로 이미 잡아 둔 경우 (추천 이어 쓰기)
+    budget: 셀 하루 예산 이름
+      None은 부른 쪽이 reserve로 이미 잡아 둔 경우 (추천 이어 쓰기)
     """
     provider = settings.directions_provider
     # 키가 없으면 예산을 쓰지 않고 바로 실패 - 제공자별 확인은 _request_*에서도 함
@@ -309,9 +318,11 @@ def multi_supported() -> bool:
 def get_travel_times(
     origin: tuple[float, float], dests: dict[str, tuple[float, float]]
 ) -> dict[str, TravelSummary | None]:
-    """카카오 다중 목적지 길찾기 1회 - 곳마다 이동시간 · 거리. 못 찾은 곳은 None (그곳만 추정으로)
+    """카카오 다중 목적지 길찾기 1회 - 곳마다 이동시간 · 거리
+    못 찾은 곳은 None (그곳만 추정으로)
 
-    dests: key(충전소 ID) → (위도, 경도). 최대 30곳 · 출발지에서 10km 안만 넣어야 함 (부른 쪽이 거름)
+    dests: key(충전소 ID) → (위도, 경도)
+      최대 30곳 · 출발지에서 10km 안만 넣어야 함 (부른 쪽이 거름)
     예산 소진 · 한도 초과(429 · code -10)는 DirectionsQuotaExceeded, 그 밖의 실패는 DirectionsUnavailable
     """
     # 다중 목적지를 못 쓰는 설정이면 부르지 않음 - 추천은 multi_supported()를 먼저 보고 자동차 길찾기로 감
@@ -349,7 +360,8 @@ def get_travel_times(
             # 출발지와 충전소가 5m 이내 - 이미 충전소에 있음
             if code == KAKAO_SAME_PLACE_CODE:
                 result[key] = TravelSummary(0, 0)
-            # 성공한 곳만 시간 · 거리를 씀. 그 밖의 코드는 None으로 둬 그곳만 추정
+            # 성공한 곳만 시간 · 거리를 씀
+            # 그 밖의 코드는 None으로 둬 그곳만 추정
             elif code == 0:
                 summary = r["summary"]
                 result[key] = TravelSummary(summary["duration"], summary["distance"])

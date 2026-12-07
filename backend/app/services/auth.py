@@ -74,7 +74,8 @@ def issue_token(admin: AdminUser, now: datetime) -> tuple[str, datetime]:
 
 
 def authenticate(db: Session, token: str | None) -> AdminSession:
-    """쿠키 토큰 → 계정. 없음 · 위조 · 만료 · 삭제된 계정 · 비밀번호 변경 전 토큰 모두 401 하나로 응답"""
+    """쿠키 토큰 → 계정
+    없음 · 위조 · 만료 · 삭제된 계정 · 비밀번호 변경 전 토큰 모두 401 하나로 응답"""
     if not token:
         raise unauthorized()
     try:
@@ -95,7 +96,8 @@ def authenticate(db: Session, token: str | None) -> AdminSession:
 
 
 def client_ip(request: Request) -> str:
-    # 서버: nginx가 X-Real-IP를 실제 접속 주소로 덮어씀. api 컨테이너는 외부 포트가 없어 위조할 수 없음
+    # 서버: nginx가 X-Real-IP를 실제 접속 주소로 덮어씀
+    # api 컨테이너는 외부 포트가 없어 위조할 수 없음
     # 로컬: nginx 없이 직접 호출하므로 연결 주소
     return request.headers.get("x-real-ip") or (
         request.client.host if request.client else "unknown"

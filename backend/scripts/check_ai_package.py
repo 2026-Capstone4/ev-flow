@@ -51,7 +51,8 @@ def read(path: Path):
 def same_shape(example, actual, path="") -> list[str]:
     """예시에 있는 필드가 실제 값에도 같은 JSON 타입으로 있는지
 
-    null은 결측이라 어느 쪽이든 통과. 배열은 예시 첫 원소 모양을 실제 원소 전부와 비교
+    null은 결측이라 어느 쪽이든 통과
+    배열은 예시 첫 원소 모양을 실제 원소 전부와 비교
     """
     if example is None or actual is None:
         return []
@@ -132,7 +133,8 @@ def check_prediction(prediction: dict, contract: dict) -> None:
 def check_scoring(prediction: dict, contract: dict) -> None:
     try:
         scorer = ai_ranking.get_scorer()
-        # api와 같은 인자 (ai_ranking.Scorer.score). fixture=True만 다름 - 예제 데이터는 과거 시각(2026-11-12)이라
+        # api와 같은 인자 (ai_ranking.Scorer.score)
+        # fixture=True만 다름 - 예제 데이터는 과거 시각(2026-11-12)이라
         result = scorer.module.score_snapshot(
             build_raw(prediction),
             contract["request"],

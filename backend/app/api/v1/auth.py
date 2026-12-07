@@ -10,7 +10,8 @@ from app.services.auth import COOKIE_NAME, AdminSession
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# 쿠키 속성 - docs/api/admin.md 7번. Domain은 지정하지 않음 (Vite 개발 프록시를 거쳐도 저장되게)
+# 쿠키 속성 - docs/api/admin.md 7번
+# Domain은 지정하지 않음 (Vite 개발 프록시를 거쳐도 저장되게)
 COOKIE_OPTIONS = {
     "path": "/api",
     "httponly": True,
@@ -34,7 +35,8 @@ def login(body: LoginRequest, request: Request, response: Response, db: Session 
     return to_response(session)
 
 
-# 명세상 로그인 필요 (README 에러 표). JWT라 서버에 지울 세션이 없음 - 쿠키만 지우고 토큰은 exp까지 유효
+# 명세상 로그인 필요 (README 에러 표)
+# JWT라 서버에 지울 세션이 없음 - 쿠키만 지우고 토큰은 exp까지 유효
 @router.post(
     "/logout", status_code=204, response_class=Response, dependencies=[Depends(require_admin)]
 )

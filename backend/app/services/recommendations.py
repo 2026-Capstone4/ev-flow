@@ -7,14 +7,17 @@ docs/api/user.md 3번
 - 백엔드 몫(AI 계약의 backend 담당): 후보 고르기(마포 · 반경 15km · 가까운 20곳 · 사용자 조건) · 이동시간 ·
   충전소 중복 없이 Top 3 · 혼잡 제외 필터(그 탭 혼잡도, 우리 규칙) · 응답 문구
 - 이동시간은 가까운 20곳, 3단계 (2026-11-22 결정, 캐시 없음): 카카오 다중 목적지 1회 → 자동차 길찾기 20곳 →
-  직선거리 추정. 전체 3초 안에 못 받으면 경로 없이 넘김 → AI가 직선거리로 추정(2분 + 시속 24km)
+  직선거리 추정
+  전체 3초 안에 못 받으면 경로 없이 넘김 → AI가 직선거리로 추정(2분 + 시속 24km)
 
 마포구 밖 출발 - 임시 지금 출발 추천 (2026-11-26 결정, 서울은 예측 기능을 꺼 둠)
-- AI 채점 · 혼잡 예측 · 대기시간 예측 없이 이동시간과 현재 상태만 봄. 15 · 30분 탭은 빈 배열
+- AI 채점 · 혼잡 예측 · 대기시간 예측 없이 이동시간과 현재 상태만 봄
+  15 · 30분 탭은 빈 배열
   (화면이 "현재 마포구만 지원" 문구를 띄움)
 - 후보는 마포 · 서울 충전소를 합쳐 가까운 20곳 - 마포 충전소도 현재 상태만 봄
 - 점수 = 이동시간/30 + (1 − 사용 가능/운영 중), 낮을수록 위 - 2026-11-28 전 AI 점수식에서 예측 점유율 자리에
-  현재 점유율을 넣은 것. 마포는 만차 확률로 바뀌었지만 서울은 만차 확률 예측이 없어 그대로 둠
+  현재 점유율을 넣은 것
+  마포는 만차 확률로 바뀌었지만 서울은 만차 확률 예측이 없어 그대로 둠
 """
 
 import json
@@ -74,7 +77,8 @@ CONGESTION_ORDER = {"low": 0, "medium": 1, "high": 2}
 # AI 채점 결과의 근거 단계 → 응답 basis
 FORECAST_SOURCES = ("model", "last_good_model")
 BOUNDARY_PATH = Path(__file__).resolve().parents[2] / "data" / "mapo_boundary.json"
-# 마포구 밖 지금 출발 추천 - 상태를 읽는 가까운 충전소 수 (지역마다). 조건 · 사용 가능으로 걸러도 20곳이 남게 넉넉히
+# 마포구 밖 지금 출발 추천 - 상태를 읽는 가까운 충전소 수 (지역마다)
+# 조건 · 사용 가능으로 걸러도 20곳이 남게 넉넉히
 NOW_POOL_LIMIT = 60
 # 이 시간 넘게 새 회차가 없는 지역은 현재 상태로 보지 않음 - AI 채점의 관측 기준(15분 미만)과 같음
 NOW_MAX_AGE = timedelta(minutes=15)
@@ -184,7 +188,8 @@ def _remaining(deadline: float) -> float:
 
 
 def _multi_stage(origin, candidates, deadline) -> dict[str, Travel]:
-    """1단계 - 다중 목적지 1회. 10km 밖 후보는 보내지 않음 (그곳은 추정)
+    """1단계 - 다중 목적지 1회
+    10km 밖 후보는 보내지 않음 (그곳은 추정)
 
     오늘 카카오가 한도 초과로 답했거나 예산 · 한도를 넘으면 DirectionsQuotaExceeded → 2단계로
     """
@@ -215,7 +220,8 @@ def _multi_stage(origin, candidates, deadline) -> dict[str, Travel]:
 
 
 def _car_stage(origin, candidates, deadline) -> dict[str, Travel]:
-    """2단계 - 자동차 길찾기를 후보마다. 이어 쓰기 예산에서 후보 수만큼 먼저 잡아 둔 뒤 동시에 부름"""
+    """2단계 - 자동차 길찾기를 후보마다
+    이어 쓰기 예산에서 후보 수만큼 먼저 잡아 둔 뒤 동시에 부름"""
     # 키가 없으면 예산을 잡지 않고 모두 추정
     if not directions.has_key():
         return {}
@@ -254,7 +260,8 @@ def _car_stage(origin, candidates, deadline) -> dict[str, Travel]:
 
 
 def travel_times(origin, candidates) -> dict[str, Travel]:
-    """후보 이동시간 - 다중 목적지 1회 → (예산 · 한도 초과면) 자동차 길찾기 → 직선거리 추정. 전체 3초"""
+    """후보 이동시간 - 다중 목적지 1회 → (예산 · 한도 초과면) 자동차 길찾기 → 직선거리 추정
+    전체 3초"""
     deadline = time.monotonic() + DIRECTIONS_WAIT_SEC
     fetched: dict[str, Travel] = {}
     use_car = not directions.multi_supported()
@@ -270,7 +277,7 @@ def travel_times(origin, candidates) -> dict[str, Travel]:
         except TimeoutError:
             logger.warning("다중 목적지 %d초 안에 응답 없음 - 직선거리 추정", DIRECTIONS_WAIT_SEC)
         except ApiError:
-            pass  # 제공자 오류 - 이어 쓰기로 넘기지 않고 추정. 로그는 directions에서 남김
+            pass  # 제공자 오류 - 이어 쓰기로 넘기지 않고 추정, 로그는 directions에서 남김
         except Exception:
             logger.exception("추천 이동시간 조회 오류 - 직선거리 추정으로 대체")
     # 다중 목적지를 못 쓰거나 예산 · 한도를 넘었을 때만 자동차 길찾기
@@ -379,7 +386,8 @@ def candidate_input(
 
 
 def forecast_levels(prediction: dict) -> dict[tuple[str, int], str]:
-    """(충전소, 시점) → 예측 혼잡도. AI가 고른 예측과 같은 회차 원본에서 읽음"""
+    """(충전소, 시점) → 예측 혼잡도
+    AI가 고른 예측과 같은 회차 원본에서 읽음"""
     levels = {}
     for row in prediction.get("predictions", []):
         congestion = row["components"]["congestion"]
@@ -390,7 +398,8 @@ def forecast_levels(prediction: dict) -> dict[tuple[str, int], str]:
 
 
 def forecast_waits(prediction: dict) -> dict[tuple[str, int], tuple[float, float]]:
-    """(충전소, 시점) → 대기 구간 (하한 P55, 상한 P90). 조회 API(pred:v2)와 같은 값을 같은 회차 원본에서 읽음
+    """(충전소, 시점) → 대기 구간 (하한 P55, 상한 P90)
+    조회 API(pred:v2)와 같은 값을 같은 회차 원본에서 읽음
 
     AI 채점 결과 행에는 P50 · P90만 실려서 표시용 대기는 여기서 가져옴 (2026-11-30 P55 전환)
     """
@@ -509,7 +518,8 @@ def nearby_station_ids(
     """반경 15km 안에서 커넥터 · 용량 조건을 만족하는 가까운 충전소 NOW_POOL_LIMIT곳
 
     조건은 잘 바뀌지 않는 충전기 정보라 상태 기록 없이 충전기 표로 먼저 거름 - 거리로 먼저 자르면 조건에 맞는
-    곳이 반경 안에 있어도 빈 목록이 될 수 있음. 판정은 meets_charger_filters와 같음 (버스 제외 충전기가 모두 만족)
+    곳이 반경 안에 있어도 빈 목록이 될 수 있음
+    판정은 meets_charger_filters와 같음 (버스 제외 충전기가 모두 만족)
     """
     station, charger = area.station_model, area.charger_model
     rows = db.execute(
@@ -543,9 +553,11 @@ def now_stations(
 ):
     """마포 · 서울의 가까운 충전소와 충전기 상태, 응답 기준 시각
 
-    15분 넘게 새 회차가 없는 지역은 후보에서 뺌. 두 지역 모두 회차가 없으면 503
+    15분 넘게 새 회차가 없는 지역은 후보에서 뺌
+    두 지역 모두 회차가 없으면 503
     기준 시각은 후보를 읽은 지역 회차 중 오래된 쪽 - 뺀 지역의 회차가 섞이면 새 데이터로 추천해도 오래된
-    것처럼 보임. 모두 오래돼 뺐으면 받은 회차 중 오래된 쪽
+    것처럼 보임
+    모두 오래돼 뺐으면 받은 회차 중 오래된 쪽
     """
     stations: list[Station] = []
     states: dict[str, list[ChargerState]] = {}
@@ -579,7 +591,8 @@ def now_eligible(station: Station, filters: RecommendationFilters) -> bool:
 
 
 def now_score(station: Station, travel: Travel) -> float:
-    """이동시간/30 + 현재 점유율(1 − 사용 가능/운영 중). 운영 중 = 사용 가능 + 충전 중"""
+    """이동시간/30 + 현재 점유율(1 − 사용 가능/운영 중)
+    운영 중 = 사용 가능 + 충전 중"""
     statuses = [c.status for c in station.chargers]
     available = statuses.count("available")
     operating = available + statuses.count("charging")
@@ -610,7 +623,8 @@ def rank_now(candidates, travel: dict[str, Travel]) -> list[Picked]:
 
 
 def get_now_recommendations(db: Session, body: RecommendationRequest) -> RecommendationsResponse:
-    """마포구 밖 출발 - 이동시간과 현재 상태만으로 지금 출발 Top 3 (임시). 15 · 30분 탭은 빈 배열"""
+    """마포구 밖 출발 - 이동시간과 현재 상태만으로 지금 출발 Top 3 (임시)
+    15 · 30분 탭은 빈 배열"""
     now = datetime.now(UTC)
     origin = (body.lat, body.lng)
     stations, states, updated_at = now_stations(db, origin, now, body.filters)
@@ -664,7 +678,8 @@ def get_recommendations(db: Session, body: RecommendationRequest) -> Recommendat
         levels = forecast_levels(prediction)
         waits = forecast_waits(prediction)
         # AI 요청 시각은 길찾기 · 예측을 다 받은 뒤 - 경로 조회 시각이나 예측 생성 시각이 요청보다 늦으면
-        # AI가 미래 근거(route_from_future 등)로 보고 후보를 뺌. now는 길찾기 전에 잡아 늘 더 이름
+        # AI가 미래 근거(route_from_future 등)로 보고 후보를 뺌
+        # now는 길찾기 전에 잡아 늘 더 이름
         scored_at = datetime.now(UTC)
         request_id = uuid.uuid4().hex
         inputs = [

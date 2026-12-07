@@ -14,11 +14,13 @@ from app.db.session import SessionLocal
 from app.services.status import BUS_CHARGER_TYPE
 from scripts.update_charger_counts import classify
 
-# 서울 실시간 표시 대상(live_stations · live_chargers)을 처음 채움. 서울 Info 전체(약 8페이지)를 한 번 받음.
-# 대상: 삭제 제외 · 50kW 이상 · 이용제한 없음 · 버스형(11) 제외 · 마포(zscode 11440) 제외 - 마포 목록(build_station_list.py)과 같은 기준.
-# 여기에 원천 데이터 오류를 뺌(2026-11-16): 이름에 "테스트"가 든 충전소, 좌표가 서울 경계에서 1km 넘게 밖인 충전소.
-# 상태 로그는 collector 서울 잡이 첫 회차부터 채움 (대상이 비어 있으면 그 잡은 회차마다 대상 0기로 기록됨).
-# 이미 채워져 있으면 멈춤. 페이지가 하나라도 실패하면 DB에 아무것도 쓰지 않음
+# 서울 실시간 표시 대상(live_stations · live_chargers)을 처음 채움
+# 서울 Info 전체(약 8페이지)를 한 번 받음
+# 대상: 삭제 제외 · 50kW 이상 · 이용제한 없음 · 버스형(11) 제외 · 마포(zscode 11440) 제외 - 마포 목록(build_station_list.py)과 같은 기준
+# 여기에 원천 데이터 오류를 뺌(2026-11-16): 이름에 "테스트"가 든 충전소, 좌표가 서울 경계에서 1km 넘게 밖인 충전소
+# 상태 로그는 collector 서울 잡이 첫 회차부터 채움 (대상이 비어 있으면 그 잡은 회차마다 대상 0기로 기록됨)
+# 이미 채워져 있으면 멈춤
+# 페이지가 하나라도 실패하면 DB에 아무것도 쓰지 않음
 #
 #   python scripts/init_live_chargers.py                    받아서 요약만 (DB에 쓰지 않음)
 #   python scripts/init_live_chargers.py --commit           채움
@@ -28,7 +30,7 @@ MAPO_ZSCODE = "11440"
 MIN_FAST_KW = 50
 # 프론트 지도 서비스 범위(frontend/src/assets/coverage-boundary.json)의 서울 경계선을 복사한 것 - [[lng, lat], ...]
 SEOUL_RING = json.loads(Path(__file__).with_name("seoul_boundary.json").read_text())
-# 점 수를 줄인 경계라 실제 서울 안인 충전소가 살짝 밖으로 나옴(강동구 복지상일충전소 0.02km) - 이 거리까지는 살림.
+# 점 수를 줄인 경계라 실제 서울 안인 충전소가 살짝 밖으로 나옴(강동구 복지상일충전소 0.02km) - 이 거리까지는 살림
 # 2026-11-16 좌표 오류 4곳은 6 · 26 · 31 · 33km 밖
 OUTSIDE_TOLERANCE_KM = 1.0
 # scheduler.JOBS의 서울 잡 설정을 그대로 씀 - 조회 지역 · Info 재시도 횟수
@@ -96,9 +98,10 @@ def km_outside_seoul(lng: float, lat: float, ring=SEOUL_RING) -> float:
 
 
 def exclusion_reason(name: str | None, lat: float | None, lng: float | None) -> str | None:
-    """원천 데이터 오류로 서울 대상에서 뺄 충전소면 이유, 아니면 None.
+    """원천 데이터 오류로 서울 대상에서 뺄 충전소면 이유, 아니면 None
     운영사가 시험용으로 등록한 충전소(GS000001 '테스트용' 등 - 좌표도 33.0, 125.0)와 좌표가 틀린 충전소
-    (KP003057 주소는 구로구 · 좌표는 고양 등). '운전면허시험장'처럼 '시험'은 실제 충전소라 보지 않음"""
+    (KP003057 주소는 구로구 · 좌표는 고양 등)
+    '운전면허시험장'처럼 '시험'은 실제 충전소라 보지 않음"""
     if name and "테스트" in name:
         return "테스트용"
     if lat is None or lng is None:
@@ -110,7 +113,8 @@ def exclusion_reason(name: str | None, lat: float | None, lng: float | None) -> 
 
 
 def prune(commit: bool) -> int:
-    """이미 채운 서울 대상에 제외 규칙을 적용. collector는 회차마다 대상을 DB에서 읽어 재시작 없이 다음 회차부터 빠짐"""
+    """이미 채운 서울 대상에 제외 규칙을 적용
+    collector는 회차마다 대상을 DB에서 읽어 재시작 없이 다음 회차부터 빠짐"""
     db = SessionLocal()
     try:
         targets = [
@@ -126,7 +130,8 @@ def prune(commit: bool) -> int:
             if ids:
                 print("--commit 없이 실행 - DB에 쓰지 않음")
             return 0
-        # FK 순서대로 - 상태 로그 → 충전기 → 충전소. 한 트랜잭션이라 중간에 실패하면 아무것도 안 지워짐
+        # FK 순서대로 - 상태 로그 → 충전기 → 충전소
+        # 한 트랜잭션이라 중간에 실패하면 아무것도 안 지워짐
         logs = (
             db.query(LiveStatusLog)
             .filter(LiveStatusLog.station_id.in_(ids))

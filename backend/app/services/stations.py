@@ -46,7 +46,7 @@ MAPO = Area("city", CityStation, CityCharger, CityStatusLog, True)
 SEOUL = Area("live", LiveStation, LiveCharger, LiveStatusLog, False)
 
 STATIONS_CACHE_SEC = 30  # 목록 응답 캐시 유효 시간 (get_stations_payload)
-GZIP_LEVEL = 6  # 목록 압축본 - nginx 기본(1)보다 높게. 캐시를 만들 때 한 번만 압축함
+GZIP_LEVEL = 6  # 목록 압축본 - nginx 기본(1)보다 높게, 캐시를 만들 때 한 번만 압축함
 # (회차 키, 만든 시각 monotonic, 응답)
 _stations_cache: tuple[tuple, float, "StationsPayload"] | None = None
 _stations_lock = threading.Lock()
@@ -56,8 +56,8 @@ NAME_GAPS = re.compile(r"[\s_]+")
 
 
 def clean_station_name(name: str | None) -> str | None:
-    """화면에 내보낼 충전소 이름 - 원천 statNm에 섞인 밑줄을 정리함. DB에는 원본을 그대로 둠
-    (import를 다시 돌려도 덮어써지지 않고, 원본 API와 대조할 수 있게).
+    """화면에 내보낼 충전소 이름 - 원천 statNm에 섞인 밑줄을 정리함
+    DB에는 원본을 그대로 둠 (import를 다시 돌려도 덮어써지지 않고, 원본 API와 대조할 수 있게)
     '_루프스테이션 홍대' → '루프스테이션 홍대', '평택휴게소(하행_음성제천방향)' → '평택휴게소(하행 음성제천방향)'"""
     if name is None:
         return None
@@ -153,13 +153,16 @@ class StationsPayload:
 def get_stations_payload(db: Session) -> StationsPayload:
     """GET /stations 응답 - 같은 회차면 STATIONS_CACHE_SEC 동안 만든 결과를 그대로 줌
 
-    목록은 요청마다 1,600여 곳을 DB에서 읽고 조립해 무거움(실서버 약 0.25초). 데이터는 수집 회차(5분)마다만 바뀜
+    목록은 요청마다 1,600여 곳을 DB에서 읽고 조립해 무거움(실서버 약 0.25초)
+    데이터는 수집 회차(5분)마다만 바뀜
     - 키를 회차 id로 잡아 새 회차가 들어오면 바로 다시 만듦
     - 시간에 따라 바뀌는 값(dataQuality · 20분 지난 상태의 unknown · 기준선 시간대)과 회차보다 늦게 들어오는
       예측(pred:v2)은 유효 시간만큼 늦게 반영됨 - 화면은 1분마다 다시 부르고 경계는 10 · 20분 단위라 30초면 충분
-    - 워커마다 따로 둠. 만들 때는 잠금으로 한 요청만 계산하고 나머지는 기다렸다가 결과를 같이 씀
+    - 워커마다 따로 둠
+      만들 때는 잠금으로 한 요청만 계산하고 나머지는 기다렸다가 결과를 같이 씀
     - gzip 압축본도 만들 때 한 번만 만듦 - 원본이 약 1.4MB라 nginx가 요청마다 압축하면 서버 실측 12.6ms(level 1)로
-      캐시를 꺼내는 시간(약 7ms)보다 큼. level 6은 20.8ms지만 30초에 한 번이고 크기도 level 1 압축본 124KB → 90KB로 줄어듦
+      캐시를 꺼내는 시간(약 7ms)보다 큼
+      level 6은 20.8ms지만 30초에 한 번이고 크기도 level 1 압축본 124KB → 90KB로 줄어듦
     """
     global _stations_cache
     city_run = latest_success_run(db, MAPO.target)

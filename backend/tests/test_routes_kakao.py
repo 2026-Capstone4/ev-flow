@@ -1,4 +1,5 @@
-"""길찾기(POST /routes) - 카카오모빌리티 제공자. 공통 동작(예산 · 호출 제한)은 test_routes.py에서 확인함"""
+"""길찾기(POST /routes) - 카카오모빌리티 제공자
+공통 동작(예산 · 호출 제한)은 test_routes.py에서 확인함"""
 
 import httpx
 import pytest

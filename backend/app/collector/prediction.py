@@ -1,6 +1,6 @@
 """도심 수집 직후 ml 예측을 받아 Redis pred:v2에 저장 (docs/prediction.md, AI-07)
 
-ml은 AI 패키지(backend_app)를 그대로 실행함 - 회차 번호만 보내면 ml이 ml_read · ml_checkpoint를 직접 읽음.
+ml은 AI 패키지(backend_app)를 그대로 실행함 - 회차 번호만 보내면 ml이 ml_read · ml_checkpoint를 직접 읽음
 예측 단계의 실패는 여기서 모두 삼킴 - 이미 커밋한 수집 결과 · 수집 실행 기록에 영향을 주면 안 됨
 """
 
@@ -25,7 +25,8 @@ PRED_KEY = "pred:v2"
 RAW_KEY = "pred:raw:v1"
 PRED_TTL_SEC = 1200  # 20분 - 4회차 연속 갱신이 안 되면 만료돼 api가 기준선으로 대체함
 PREDICT_PATH = "/internal/v1/predict"
-# AI 실측(512MiB · 체크포인트 있음) 약 7.4초 - 첫 요청 · 서버 부하를 감안해 여유를 둠. 수집 주기는 5분
+# AI 실측(512MiB · 체크포인트 있음) 약 7.4초 - 첫 요청 · 서버 부하를 감안해 여유를 둠
+# 수집 주기는 5분
 ML_TIMEOUT_SEC = 30
 HORIZONS = [15, 30]
 # AI 패키지의 혼잡도 단계 → 응답 값 (패키지는 한국어 · 영어 둘 다 낼 수 있음)
@@ -53,7 +54,8 @@ def load_targets(db: Session) -> set[str]:
 
 
 def _is_number(value) -> bool:
-    # bool은 int의 하위 타입이라 따로 막음. NaN · 무한대는 JSON에 쓸 수 없음
+    # bool은 int의 하위 타입이라 따로 막음
+    # NaN · 무한대는 JSON에 쓸 수 없음
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
@@ -62,9 +64,10 @@ def _ratio(value) -> float | None:
 
 
 def wait_range(time) -> tuple[float, float] | None:
-    """ml 응답 components.time → 대기 구간 (하한, 상한). 없거나 잘못된 값이면 None
+    """ml 응답 components.time → 대기 구간 (하한, 상한)
+    없거나 잘못된 값이면 None
 
-    AI v3.6부터 하한은 P55, 상한은 P90 (패키지 README '백엔드에서 읽을 필드', 2026-11-30 P50에서 전환).
+    AI v3.6부터 하한은 P55, 상한은 P90 (패키지 README '백엔드에서 읽을 필드', 2026-11-30 P50에서 전환)
     P55가 없는 이전 패키지 응답은 P50을 하한으로 씀
     """
     if not isinstance(time, dict) or time.get("status") != "ok":
@@ -79,7 +82,8 @@ def wait_range(time) -> tuple[float, float] | None:
 
 
 def convert_row(row) -> dict | None:
-    """ml 응답의 충전소 × 시점 한 행 → pred:v2 한 칸. 혼잡도가 없으면 None
+    """ml 응답의 충전소 × 시점 한 행 → pred:v2 한 칸
+    혼잡도가 없으면 None
 
     대기는 혼잡도와 따로 빠질 수 있음(체크포인트 없음 등) - 그때는 혼잡도만 두고 대기는 null
     """
@@ -109,7 +113,8 @@ def convert_row(row) -> dict | None:
 def build_value(
     body, targets: set[str], base_time: datetime, run_id: int, now: datetime
 ) -> tuple[dict, int]:
-    """ml 응답 → (pred:v2 값, 검증에서 뺀 충전소 수). 저장할 충전소가 없으면 ValueError
+    """ml 응답 → (pred:v2 값, 검증에서 뺀 충전소 수)
+    저장할 충전소가 없으면 ValueError
 
     충전소는 15 · 30분 혼잡도가 모두 있을 때만 넣음 - 하나라도 없으면 api가 그 충전소를 기준선으로 대체함
     """
@@ -158,7 +163,8 @@ def build_value(
 
 
 def build_raw(body) -> dict:
-    """ml 응답 → pred:raw:v1 값. AI 패키지 run_recommendation.from_components가 읽는 부분만 남김
+    """ml 응답 → pred:raw:v1 값
+    AI 패키지 run_recommendation.from_components가 읽는 부분만 남김
 
     예측 · 만료 · 신선도 검증은 api에서 AI 채점 함수가 하므로 여기서는 값을 고치지 않음
     """

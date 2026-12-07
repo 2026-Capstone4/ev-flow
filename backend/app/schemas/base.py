@@ -7,7 +7,8 @@ from pydantic.alias_generators import to_camel
 
 KST = ZoneInfo("Asia/Seoul")
 
-# DB timestamptz는 UTC로 읽힘 - 응답 직전에 KST로 바꿈 (BE-09). 수집 시각이 마이크로초까지 있어 초 단위로 자름
+# DB timestamptz는 UTC로 읽힘 - 응답 직전에 KST로 바꿈 (BE-09)
+# 수집 시각이 마이크로초까지 있어 초 단위로 자름
 KstDatetime = Annotated[
     datetime,
     PlainSerializer(lambda dt: dt.astimezone(KST).isoformat(timespec="seconds"), return_type=str),

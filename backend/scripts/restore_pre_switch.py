@@ -13,14 +13,15 @@ from sqlalchemy.engine import make_url
 
 from app.config import settings
 
-# 상태 수집 전환(2026-10-03) 이전 구간의 stat을 복원함.
-# 전환 이전 stat은 원천(getChargerInfo)이 30분 배치라 실제보다 5~35분 늦고, 배치 사이에 끝난 충전은 아예 안 보임.
+# 상태 수집 전환(2026-10-03) 이전 구간의 stat을 복원함
+# 전환 이전 stat은 원천(getChargerInfo)이 30분 배치라 실제보다 5~35분 늦고, 배치 사이에 끝난 충전은 아예 안 보임
 # 충전 시각(nowTsdt·lastTsdt·lastTedt)으로 충전 구간을 다시 그리되, 두 배치 사이에 들어오는 시각만 믿음 -
-# 범위 없이 쓰면 일부 운영사(ST 등)의 수십~수백 시간짜리 시각 때문에 가짜 충전이 크게 늘어남.
+# 범위 없이 쓰면 일부 운영사(ST 등)의 수십~수백 시간짜리 시각 때문에 가짜 충전이 크게 늘어남
 # 전환 이후 데이터로 같은 조건을 흉내내 검증(2026-10-22): 충전 여부 정밀도·재현율 0.53 → 0.86·0.85
 #
 #   build: 원본 DB에서 복원값을 계산해 패치 CSV로 저장 - 서버는 적용 후 원본이 없으므로 로컬 원본 DB에서 실행
-#   apply: 패치 CSV를 DB에 적용. --commit이 없으면 검사만 하고 롤백함
+#   apply: 패치 CSV를 DB에 적용
+#          --commit이 없으면 검사만 하고 롤백함
 SWITCH_AT = datetime(2026, 10, 3, 10, 16, 3, tzinfo=UTC)  # 2026-10-03 19:16:03 KST
 TABLES = ["city_status_log", "service_area_status_log"]
 BATCH_SEC = 1800

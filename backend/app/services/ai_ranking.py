@@ -16,7 +16,8 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-# 응답 탭(h분) → AI 탭 이름. 0 = 지금 출발, 15 · 30 = h분 후 도착
+# 응답 탭(h분) → AI 탭 이름
+# 0 = 지금 출발, 15 · 30 = h분 후 도착
 TABS = {0: "leave_now", 15: "arrive_15", 30: "arrive_30"}
 
 
