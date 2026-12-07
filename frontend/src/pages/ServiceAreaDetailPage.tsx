@@ -54,8 +54,18 @@ export function ServiceAreaDetailPage() {
         isReady && (
           <footer className="border-t border-border-default px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {/* 휴대폰은 네이버 지도 앱, PC는 네이버 지도 웹을 새 탭으로 엶 */}
-            {naverMapUrl && (
-              <Button className="w-full" onClick={() => openMapApp(naverMapUrl, platform, 'naver')}>
+            {naverMapUrl && serviceArea && (
+              <Button
+                className="w-full"
+                onClick={() =>
+                  openMapApp(naverMapUrl, platform, 'naver', {
+                    target: 'service_area',
+                    // 화면 보기의 service_area_id와 같은 값(주소의 id)
+                    service_area_id: id,
+                    service_area_name: serviceArea.name,
+                  })
+                }
+              >
                 네이버 지도로 길찾기
               </Button>
             )}

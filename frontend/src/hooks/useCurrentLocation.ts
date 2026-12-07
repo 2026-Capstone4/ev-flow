@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
-import { isInMapo } from '@ev-flow/core/lib/coverage'
 import { isLocateFailure, toLocateFailure, type LocateFailure } from '@ev-flow/core/lib/geolocation'
 import type { LatLng } from '@ev-flow/core/types/geo'
 
@@ -40,7 +39,7 @@ export async function readDeviceLocation(): Promise<LatLng | null> {
 }
 
 /**
- * 현재 위치를 한 번 재서, 마포구 안이면 사용자 위치(검색 거리 · 길찾기 출발지)로 바꿈.
+ * 현재 위치를 한 번 재서 사용자 위치(검색 거리 · 길찾기 출발지)로 바꿈. 마포구 밖이어도 바꿈 (2026-12-07, 앱과 같게)
  * 추천은 바로 부르지 않고 기준점 규칙(500m · 2분 · 5분, core useRecommendationOrigin)대로 부름
  * 버튼을 누를 때만 재므로 화면을 열자마자 권한 창이 뜨지 않음
  */
@@ -56,9 +55,8 @@ export function useCurrentLocation() {
 
     setIsLocating(true)
     try {
+      // 마포구 밖이어도 기준 위치로 씀. 추천은 지금 출발만 오고 15 · 30분 탭은 마포구만 지원한다고 안내함
       const location = await readPosition()
-      // 마포구 밖은 추천을 못 하므로 기준 위치를 바꾸지 않음
-      if (!isInMapo(location)) return { ok: false, reason: 'out-of-area' }
       setUserLocation(location)
       return { ok: true, location }
     } catch (error) {
