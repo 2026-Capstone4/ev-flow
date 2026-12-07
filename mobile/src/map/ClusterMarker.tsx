@@ -39,7 +39,7 @@ export const ClusterMarker = memo(function ClusterMarker({
   onTap,
 }: ClusterMarkerProps) {
   const text = toClusterText(cluster.count)
-  // 그려 둔 알약이 없으면 글자 수에 맞는 빈 알약(추천 색 그림이 없어 '안 됨' 회색)에 캡션으로 개수를 얹음
+  // 그려 둔 알약이 없으면 글자 수에 맞는 빈 알약(묶음 색 그림이 없어 '안 됨' 회색)에 캡션으로 개수를 얹음
   const length = Math.min(Math.max(text.length, MIN_TEXT_LENGTH), MAX_TEXT_LENGTH)
   const image = pill ?? PILL_IMAGES.unavailable[length]
   return (

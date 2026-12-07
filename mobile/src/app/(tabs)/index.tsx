@@ -235,7 +235,7 @@ export default function MapHomeScreen() {
   // 추천 시트 펼침 높이 상한을 정하려고 지도 영역 높이를 잼
   const [containerHeight, setContainerHeight] = useState(0)
 
-  // 웹 줌 11 이하(앱 줌 10 이하, 화면 가로 약 24km 넘게 보일 때)면 충전소 마커를 숨기고 확대 안내를 띄움 (웹과 같은 기준)
+  // 웹 줌 12 미만(앱 줌 11 미만, 화면 가로 약 12km 넘게 보일 때)이면 충전소 마커를 숨기고 확대 안내를 띄움 (웹과 같은 기준)
   // 2026-12-07 결정: 전국으로 넓혀도 멀리 볼 때 마커 수천 개를 그리지 않게 함. 그 전(11/21)에는 앱만 멀리서도 모두 그렸음
   const isZoomedOut = isHiddenZoom(camera.webZoomLevel)
 

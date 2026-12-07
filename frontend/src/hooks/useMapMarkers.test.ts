@@ -262,6 +262,16 @@ describe('useStationMarkers', () => {
     expect(morph).toHaveBeenCalledWith(expect.objectContaining({ lat: 37.55, lng: 126.9 }), 14)
   })
 
+  it('숫자 상한으로 줌 15 이상에서 생긴 점을 탭하면 줌은 그대로 두고 가운데로만 옮김', () => {
+    zoom = 16
+    renderHook(() => useStationMarkers(map, [station('A')]))
+    dotLayer.findStationAtPoint.mockReturnValue(station('A'))
+
+    tapMap(100, 200)
+
+    expect(morph).toHaveBeenCalledWith(expect.objectContaining({ lat: 37.55, lng: 126.9 }), 16)
+  })
+
   it('끌거나 숫자 마커를 누른 건 점 탭으로 보지 않음', () => {
     zoom = 12
     renderHook(() => useStationMarkers(map, [station('A')]))

@@ -127,7 +127,10 @@ export function useStationMarkers(
       const rect = element.getBoundingClientRect()
       const station = layer.findStationAtPoint(event.clientX - rect.left, event.clientY - rect.top)
       // 점은 작아 상세 대신 그 위치로 확대해 숫자 마커를 보여 줌
-      if (station) map.morph(new maps.LatLng(station.lat, station.lng), DOT_TAP_ZOOM)
+      // 숫자 상한(300)을 넘어 줌 15 이상에서 생긴 점이면 줌은 두고 가운데로만 옮김 (가운데 가까운 순으로 숫자가 남아 숫자로 바뀜)
+      if (station) {
+        map.morph(new maps.LatLng(station.lat, station.lng), Math.max(map.getZoom(), DOT_TAP_ZOOM))
+      }
     }
     element.addEventListener('pointerdown', handlePointerDown)
     element.addEventListener('pointerup', handlePointerUp)
