@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
-# 원본 stat → 응답 충전기 상태 (docs/api/README.md 충전기 상태). 표에 없는 0 · 1 · 9 등은 unknown
+# 원본 stat → 응답 충전기 상태 (docs/api/README.md 충전기 상태)
+# 표에 없는 0 · 1 · 9 등은 unknown
 STAT_TO_STATUS = {
     "2": "available",
     "3": "charging",
@@ -23,8 +24,10 @@ CONNECTOR_TYPES = {
 BUS_CHARGER_TYPE = "11"  # 버스 차고지 충전기 - 충전기 목록 · 대수 집계에서 뺌
 
 # 원천 데이터 문제로 30분마다 2↔9(사용 가능 ↔ 상태미확인)를 반복하는 충전기 (docs/database.md 데이터 사용 시 주의)
-# 2026-10-22 확인, 2026-11-07 ME19A265-21 · ME19A601-21 · 22 추가. 그 사이에도 충전 세션이 있어 고장으로 보지 않음
-# "충전 중"에 고착된 충전기 등 다른 이상은 넣지 않음. 응답 unstable은 화면 표시용 - 혼잡도 · 추천 계산은 status 그대로
+# 2026-10-22 확인, 2026-11-07 ME19A265-21 · ME19A601-21 · 22 추가
+# 그 사이에도 충전 세션이 있어 고장으로 보지 않음
+# "충전 중"에 고착된 충전기 등 다른 이상은 넣지 않음
+# 응답 unstable은 화면 표시용 - 혼잡도 · 추천 계산은 status 그대로
 UNSTABLE_CHARGERS = frozenset(
     {
         "ME19A245-21",
@@ -103,7 +106,8 @@ def station_quality(statuses: list[str], updated_at: datetime, now: datetime) ->
 
 
 def current_congestion(statuses: list[str]) -> str:
-    """현재 혼잡도 (분석서 p.9). statuses는 버스전용을 뺀 충전기 상태 - 비어 있으면 안 됨"""
+    """현재 혼잡도 (분석서 p.9)
+    statuses는 버스전용을 뺀 충전기 상태 - 비어 있으면 안 됨"""
     confirmed = sum(s != "unknown" for s in statuses)
     return congestion_from_counts(
         len(statuses), confirmed, statuses.count("available"), statuses.count("charging")
@@ -111,7 +115,7 @@ def current_congestion(statuses: list[str]) -> str:
 
 
 def congestion_from_counts(total: int, confirmed: int, available: int, charging: int) -> str:
-    """current_congestion의 개수 버전 - 기준선 계산이 SQL 집계 결과(회차 × 충전소)에 그대로 씀.
+    """current_congestion의 개수 버전 - 기준선 계산이 SQL 집계 결과(회차 × 충전소)에 그대로 씀
     total은 버스전용을 뺀 충전기 수, confirmed는 그중 상태를 아는 충전기 수"""
     if confirmed / total < MIN_CONFIRMED_RATIO:
         return "unknown"

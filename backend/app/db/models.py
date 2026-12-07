@@ -27,7 +27,8 @@ class StationColumns:
     lat = Column(Float)  # getChargerInfo 응답에 포함됨
     lng = Column(Float)  # getChargerInfo 응답에 포함됨
     operator = Column(String(100))  # 운영기관
-    # 추천 화면 표시용 - 수집 대상(급속)이 아니라 개수만 저장함. scripts/update_charger_counts.py로 채움
+    # 추천 화면 표시용 - 수집 대상(급속)이 아니라 개수만 저장함
+    # scripts/update_charger_counts.py로 채움
     slow_charger_count = Column(
         Integer, nullable=False, default=0, server_default="0"
     )  # output <= 11kW
@@ -61,7 +62,8 @@ class StatusLogColumns:
         DateTime(timezone=True)
     )  # nowTsdt - 현재충전중이면 시작시각, 아니면 NULL
     collected_at = Column(DateTime(timezone=True), nullable=False)  # 실제 수집(호출) 시각
-    # 이 행을 저장한 수집 실행 - 기존 행은 scripts/backfill_collection_runs.py로 채움. NULL 허용 (2026-09-28 결정)
+    # 이 행을 저장한 수집 실행 - 기존 행은 scripts/backfill_collection_runs.py로 채움
+    # NULL 허용 (2026-09-28 결정)
     collection_run_id = Column(Integer)
 
 
@@ -83,7 +85,8 @@ class CollectionRun(Base):
     matched_count = Column(
         Integer, nullable=False, default=0
     )  # 상태 로그에 저장한 충전기 수 - 결측 = expected - matched
-    # 서비스 대상(버스전용 제외) 기준 대상 · 저장 수 - 운영자 결측 현황(ADM-004)용. 위 두 값에는 버스전용이 섞여 있음.
+    # 서비스 대상(버스전용 제외) 기준 대상 · 저장 수 - 운영자 결측 현황(ADM-004)용
+    # 위 두 값에는 버스전용이 섞여 있음
     # 도입(2026-11-16) 이전 회차는 scripts/backfill_eligible_counts.py로 채움 - 채우기 전에는 NULL
     eligible_expected_count = Column(Integer)
     eligible_matched_count = Column(Integer)
@@ -137,7 +140,8 @@ class CityStatusLog(StatusLogColumns, Base):
     )
 
 
-# 고속도로 휴게소 - 대조군. 학습 데이터에 섞이지 않도록 테이블을 분리함
+# 고속도로 휴게소 - 대조군
+# 학습 데이터에 섞이지 않도록 테이블을 분리함
 class ServiceAreaStation(StationColumns, Base):
     __tablename__ = "service_area_stations"
 
@@ -147,23 +151,25 @@ class ServiceAreaStation(StationColumns, Base):
     route = Column(String(20))  # 노선 (예: 경부)
     direction = Column(
         String(10)
-    )  # 상행 / 하행 - 천안 대조군만. 옛 앱 휴게소 API가 이 값이 있는 행만 씀
+    )  # 상행 / 하행 - 천안 대조군만, 옛 앱 휴게소 API가 이 값이 있는 행만 씀
 
-    # 노선별 휴게소 화면용 - data/rest_area_routes.csv(전국휴게소정보표준데이터 매핑). 노선을 못 붙인 곳은 모두 NULL
+    # 노선별 휴게소 화면용 - data/rest_area_routes.csv(전국휴게소정보표준데이터 매핑)
+    # 노선을 못 붙인 곳은 모두 NULL
     rest_area = Column(String(50))  # 방향별 휴게소명 (예: 기흥(부산))
     route_name = Column(
         String(30)
     )  # 노선명 (예: 경부선) - 번호 하나에 노선이 여럿이라 이름으로 묶음
     route_no = Column(String(10))  # 노선 번호 (예: 1)
     towards = Column(String(20))  # 이름의 목적지 도시 (예: 부산)
-    heading = Column(String(20))  # 방향 버튼 - 노선 끝 도시. 양방향 휴게소는 NULL
+    heading = Column(String(20))  # 방향 버튼 - 노선 끝 도시, 양방향 휴게소는 NULL
     bidirectional = Column(Boolean)  # 양방향 휴게소 - 두 방향 모두에 보여 줌
     route_seq = Column(Integer)  # 노선 안 순서 (남북 · 동서 중 긴 축 기준)
     seq_order = Column(String(4))  # heading 쪽으로 갈 때 route_seq가 커지면 asc, 작아지면 desc
     # 표준데이터 휴게소 좌표 - 충전기 좌표가 틀린 곳(강천산 222km 등)이 있어 전국 휴게소 API는 이 값을 씀
     rest_area_lat = Column(Float)
     rest_area_lng = Column(Float)
-    # 충전기 API 지역 코드 - 지역별 휴게소 화면용. 주소의 시도 표기는 사업자마다 달라(충북 · 충청북도) 코드를 씀
+    # 충전기 API 지역 코드 - 지역별 휴게소 화면용
+    # 주소의 시도 표기는 사업자마다 달라(충북 · 충청북도) 코드를 씀
     zcode = Column(String(2))  # 시도 (예: 43)
     zscode = Column(String(5))  # 시군구 (예: 43750)
 
@@ -198,7 +204,7 @@ class ServiceAreaStatusLog(StatusLogColumns, Base):
     )
 
 
-# 서울 실시간 표시(마포 · 버스형 제외) - 예측 · 학습에 아직 쓰지 않음.
+# 서울 실시간 표시(마포 · 버스형 제외) - 예측 · 학습에 아직 쓰지 않음
 # 마포(city_*)와 컬럼이 같아 나중에 서울도 예측하게 되면 합치거나(INSERT ... SELECT) 함께 읽을 수 있음(UNION ALL)
 class LiveStation(StationColumns, Base):
     __tablename__ = "live_stations"
@@ -229,7 +235,8 @@ class LiveStatusLog(StatusLogColumns, Base):
     )
 
 
-# 운영자 계정 - scripts/create_admin.py 시드로만 만듦. 가입 · 비밀번호 찾기 없음, 권한 차등 없음 (SER-001 · 004)
+# 운영자 계정 - scripts/create_admin.py 시드로만 만듦
+# 가입 · 비밀번호 찾기 없음, 권한 차등 없음 (SER-001 · 004)
 # 로그인 실패 횟수는 Redis(login_fail:{login_id}, TTL)에 두므로 잠금 관련 컬럼이 없음
 class AdminUser(Base):
     __tablename__ = "admin_users"

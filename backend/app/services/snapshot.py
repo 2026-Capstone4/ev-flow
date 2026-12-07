@@ -31,7 +31,8 @@ class ChargerState:
     stat_upd_dt: datetime | None = None
     # 원천 데이터 문제로 상태가 계속 바뀌는 충전기인지 (status.UNSTABLE_CHARGERS) - 화면 표시용
     unstable: bool = False
-    # 마지막 성공 회차에서 이 충전기 상태를 받은 시각 - 추천의 AI 채점이 관측 나이(15분 미만)를 봄. 행이 없으면 None
+    # 마지막 성공 회차에서 이 충전기 상태를 받은 시각 - 추천의 AI 채점이 관측 나이(15분 미만)를 봄
+    # 행이 없으면 None
     observed_at: datetime | None = None
 
 
@@ -62,14 +63,16 @@ def load_charger_states(
     station_id: str | None = None,
     station_ids: list[str] | None = None,
 ) -> dict[str, list[ChargerState]]:
-    """충전소별 충전기 현재 상태. 버스전용은 빼므로 버스전용만 있는 충전소는 결과에 없음
+    """충전소별 충전기 현재 상태
+    버스전용은 빼므로 버스전용만 있는 충전소는 결과에 없음
 
-    station_ids: 그 충전소들만 읽음 (마포구 밖 추천이 가까운 곳만 읽을 때). None이면 전체
+    station_ids: 그 충전소들만 읽음 (마포구 밖 추천이 가까운 곳만 읽을 때)
+      None이면 전체
     """
     charger, log = charger_model, log_model
     if station_ids is not None and not station_ids:
         return {}
-    # collection_runs 도입 이전에는 FAILED 회차도 행을 남겼으므로 실행 id로 그 회차 행만 고름.
+    # collection_runs 도입 이전에는 FAILED 회차도 행을 남겼으므로 실행 id로 그 회차 행만 고름
     # 시각 조건은 인덱스 범위를 좁히는 용도 - 행이 없으면 상태를 모르는 충전기
     if station_id is not None:
         # 충전소 하나 - 충전기마다 마지막 성공 회차의 행 하나만 인덱스(station_id, charger_id, collected_at)로 찾음
@@ -87,7 +90,7 @@ def load_charger_states(
         )
         on = true()
     else:
-        # 전체 - 그 회차의 행을 회차 · 수집 시각 인덱스로 한 번에 읽어 충전기 표와 맞춤.
+        # 전체 - 그 회차의 행을 회차 · 수집 시각 인덱스로 한 번에 읽어 충전기 표와 맞춤
         # 충전기마다 찾으면 서울 · 휴게소 약 6천 기를 흩어 읽어 서버에서 3초 걸림 (2026-11-25)
         latest = (
             select(

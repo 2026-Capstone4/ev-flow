@@ -8,7 +8,7 @@ from app.collector.api_client import get_charger_info
 from app.db.models import ServiceAreaCharger, ServiceAreaStation
 from app.db.session import SessionLocal
 
-# 천안 대조군 9 statId - 휴게소명 · 노선 · 방향(상행/하행)을 이 CSV로 채움.
+# 천안 대조군 9 statId - 휴게소명 · 노선 · 방향(상행/하행)을 이 CSV로 채움
 # 옛 앱 · 기존 휴게소 API는 direction이 있는 행만 보여 주므로 여기 있는 휴게소만 보임
 MAPPING_PATH = Path(__file__).resolve().parent.parent / "data" / "rest_area_mapping.csv"
 # 전국 휴게소 노선 · 방향 · 길 순서 - scripts/build_rest_area_routes.py 결과

@@ -25,7 +25,8 @@ TODAY = date(2026, 11, 16)
 
 
 class FakeRedis:
-    """문자열 값(values) · 해시(hashes) · 만료(ttls). 파이프라인은 모았다가 execute에서 실행"""
+    """문자열 값(values) · 해시(hashes) · 만료(ttls)
+    파이프라인은 모았다가 execute에서 실행"""
 
     def __init__(self):
         self.values, self.hashes, self.ttls = {}, {}, {}
@@ -93,7 +94,8 @@ def fake_redis(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def finished_run(monkeypatch):
-    """마지막으로 끝난 회차 대역 - 기본은 회차 없음(진행 중인 시간대를 저장하지 않음). value를 바꿔 씀"""
+    """마지막으로 끝난 회차 대역 - 기본은 회차 없음(진행 중인 시간대를 저장하지 않음)
+    value를 바꿔 씀"""
     run = SimpleNamespace(value=None)
     monkeypatch.setattr(admin, "last_finished_run_id", lambda db, target, now: run.value)
     return run
@@ -125,7 +127,8 @@ def districts(monkeypatch):
 @pytest.fixture
 def db_calls(monkeypatch):
     """log_counts 대역 - date 집계는 날짜마다 (충전 중, 분모) = (그날 일, 10), date_station은
-    같은 값을 충전소 S1로, hour_charger는 fake_hour_charger. 호출 (group, 시작, 끝)을 남김"""
+    같은 값을 충전소 S1로, hour_charger는 fake_hour_charger
+    호출 (group, 시작, 끝)을 남김"""
     calls = []
 
     def fake_log_counts(db, target, start, end, group):

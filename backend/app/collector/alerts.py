@@ -2,7 +2,7 @@
 
 - 멈춤 알림: 지역별로 최근 끝난 3회차가 모두 FAILED이거나, 마지막 성공 회차가 15분 넘게 없음
   (수집 잡이 멈춰 회차가 아예 안 생기는 경우도 두 번째 조건으로 잡힘)
-  문제가 생길 때 1번, 풀릴 때 1번(복구) 보냄 - 같은 문제로 5분마다 다시 보내지 않음.
+  문제가 생길 때 1번, 풀릴 때 1번(복구) 보냄 - 같은 문제로 5분마다 다시 보내지 않음
   보낸 상태는 프로세스 메모리에만 둠 (재시작하면 아직 문제인 지역은 한 번 더 보냄)
 - 실패 회차 알림: 재시도까지 실패해 회차가 FAILED로 끝날 때마다 한 번 (그 회차 상태 로그가 빔)
 - 하루 요약: 매일 09:00 KST, 지난 24시간 지역별 회차 결과와 공공 API 재시도 횟수
@@ -49,7 +49,8 @@ def is_enabled() -> bool:
 def find_problems(
     recent: dict[str, list[str]], last_ok: dict[str, datetime | None], now: datetime
 ) -> dict[str, list[str]]:
-    """지역 → 문제 문구. recent: 최근 끝난 회차 상태(새것부터), last_ok: 마지막 성공 회차 시작 시각"""
+    """지역 → 문제 문구
+    recent: 최근 끝난 회차 상태(새것부터), last_ok: 마지막 성공 회차 시작 시각"""
     problems = {}
     for target in TARGET_NAMES:
         reasons = []
@@ -140,7 +141,8 @@ def check_collection_health() -> None:
 
 
 def notify_failed_run(run: CollectionRun, reason: str) -> None:
-    """회차가 FAILED로 끝날 때마다 한 번 - 재시도까지 실패해 그 회차 상태 로그가 빔. 예외를 밖으로 내지 않음
+    """회차가 FAILED로 끝날 때마다 한 번 - 재시도까지 실패해 그 회차 상태 로그가 빔
+    예외를 밖으로 내지 않음
 
     reason은 수집기가 남긴 실패 내용 (api_client가 키 · URL을 빼고 만든 문구) - 길면 자름
     """
@@ -178,7 +180,8 @@ def format_summary(
     now: datetime,
     started_at: datetime,
 ) -> str:
-    """하루 요약 문구. retries: (조회 지역 코드, retried · recovered) → 횟수 (api_client.take_retry_stats)"""
+    """하루 요약 문구
+    retries: (조회 지역 코드, retried · recovered) → 횟수 (api_client.take_retry_stats)"""
     order = list(TARGET_NAMES)
     lines = [
         f"📊 [EV-flow] 수집 하루 요약 ({since.astimezone(KST):%m/%d %H:%M} ~ {now.astimezone(KST):%m/%d %H:%M})"

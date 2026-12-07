@@ -1,7 +1,7 @@
 """요일 · 시간대 기준선 - 최근 28일 도심 회차로 충전소 × 요일 × 시의 최빈 혼잡도를 Redis baseline:v1에 저장
 (docs/prediction.md 기준선, UC-U04 2b · UC-U05 2a)
 
-예측이 없거나(pred:v2 만료 · ml 미준비) 충전소 dataQuality가 baseline일 때 api가 대신 보여줌.
+예측이 없거나(pred:v2 만료 · ml 미준비) 충전소 dataQuality가 baseline일 때 api가 대신 보여줌
 실패는 여기서 모두 삼킴 - 수집에 영향을 주면 안 됨
 """
 
@@ -51,7 +51,7 @@ def load_totals(db: Session) -> dict[str, int]:
 
 
 def load_counts(db: Session, since: datetime):
-    """(충전소, 시각(정시), 확인 · 사용 가능 · 충전 중 수, 회차 수) - 같은 개수 조합은 SQL에서 합침.
+    """(충전소, 시각(정시), 확인 · 사용 가능 · 충전 중 수, 회차 수) - 같은 개수 조합은 SQL에서 합침
     정시 자르기는 UTC 기준이지만 KST가 정수 시간 차이라 KST 정시와 같음"""
     run, log, charger = CollectionRun, CityStatusLog, CityCharger
     per_run = (
@@ -88,7 +88,9 @@ def load_counts(db: Session, since: datetime):
 
 
 def build_slots(rows, totals: dict[str, int]) -> dict[str, list]:
-    """충전소별 168칸(baseline_slot 순서). unknown · unavailable 회차는 표본에서 뺌. 값이 하나도 없는 충전소는 넣지 않음"""
+    """충전소별 168칸(baseline_slot 순서)
+    unknown · unavailable 회차는 표본에서 뺌
+    값이 하나도 없는 충전소는 넣지 않음"""
     counts: dict[tuple[str, int], Counter] = defaultdict(Counter)
     for r in rows:
         total = totals.get(r.station_id)
@@ -131,7 +133,8 @@ def refresh_baseline() -> None:
 
 
 def ensure_baseline() -> None:
-    """키가 없으면 다시 만듦 - redis에 볼륨이 없어 컨테이너를 다시 만들면 키가 사라짐. 도심 수집마다 확인"""
+    """키가 없으면 다시 만듦 - redis에 볼륨이 없어 컨테이너를 다시 만들면 키가 사라짐
+    도심 수집마다 확인"""
     try:
         if _redis.exists(BASELINE_KEY):
             return
