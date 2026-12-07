@@ -93,6 +93,13 @@ export default function RouteScreen() {
 
   // 충전소 정보를 받은 뒤에만 목적지를 알 수 있어 그 전엔 null
   const destination = station ? { lat: station.lat, lng: station.lng, name: station.name } : null
+  // 길찾기 버튼 이벤트에 남길 목적지. ID는 화면 보기와 같은 경로의 stationId
+  // 버튼은 station을 받은 뒤(destination이 있을 때)에만 보여 이름이 빈 채로 보내지지 않음
+  const routeTarget = {
+    target: 'station',
+    station_id: stationId,
+    station_name: station?.name ?? '',
+  } as const
   const waitRange = prediction
     ? formatWaitRange(
         prediction.waitTimeP50Minutes,
@@ -250,13 +257,13 @@ export default function RouteScreen() {
               <View className="flex-row gap-2">
                 <Button
                   className="flex-1"
-                  onPress={() => openMapCarRoute('naver', destination, 'station')}
+                  onPress={() => openMapCarRoute('naver', destination, routeTarget)}
                 >
                   네이버 지도로 안내
                 </Button>
                 <Button
                   className="flex-1"
-                  onPress={() => openMapCarRoute('kakao', destination, 'station')}
+                  onPress={() => openMapCarRoute('kakao', destination, routeTarget)}
                 >
                   카카오맵으로 안내
                 </Button>
