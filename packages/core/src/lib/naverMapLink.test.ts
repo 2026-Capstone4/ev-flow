@@ -46,6 +46,21 @@ describe('getNaverCarRouteUrl', () => {
       `https://map.naver.com/p/directions/-/14126654.89,4516877.95,${encodeURIComponent('망원동 충전소')},,PLACE_POI/-/car`,
     )
   })
+
+  it('PC 출발지가 있으면 웹 주소 출발 칸에 내 위치로 넣음', () => {
+    const url = getNaverCarRouteUrl(
+      { ...options, pcOrigin: { lat: 37.5559, lng: 126.9019 } },
+      'other',
+    )
+    expect(url).toBe(
+      `https://map.naver.com/p/directions/14126654.89,4516877.95,${encodeURIComponent('내 위치')},,PLACE_POI/14126654.89,4516877.95,${encodeURIComponent('망원동 충전소')},,PLACE_POI/-/car`,
+    )
+  })
+
+  it('앱 URL에는 PC 출발지를 넣지 않음', () => {
+    const url = getNaverCarRouteUrl({ ...options, pcOrigin: { lat: 37.5, lng: 127.03 } }, 'ios')
+    expect(new URLSearchParams(url.split('?')[1]).has('slat')).toBe(false)
+  })
 })
 
 describe('toWebMercator', () => {

@@ -4,8 +4,9 @@ import { Text } from '../../components/Text'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useServiceAreaRouteData } from '@ev-flow/core/hooks/useServiceAreaRouteData'
 import { getRouteLabel, getTowardsNote } from '@ev-flow/core/lib/nationwideServiceArea'
-import { NO_FORECAST_SERVICE_AREA_LABEL } from '@ev-flow/core/lib/serviceArea'
+import { APP_SERVICE_AREA_INFO_LABEL } from '@ev-flow/core/lib/serviceArea'
 import { BackButton } from '../../components/BackButton'
+import { DividedText } from '../../components/DividedText'
 import { RouteBadge } from '../../components/RouteBadge'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { ServiceAreaRow } from '../../components/ServiceAreaRow'
@@ -51,9 +52,10 @@ export default function ServiceAreaRouteScreen() {
           </View>
           {/* 노선 전체(두 방향 합계) 숫자는 목록을 받은 뒤에만 */}
           {areaCount !== undefined && (
-            <Text className="font-sans text-[14px] text-text-secondary">
-              휴게소 {areaCount}곳 · 사용 가능 {availableChargers}기
-            </Text>
+            <DividedText
+              items={[`휴게소 ${areaCount}곳`, `사용 가능 ${availableChargers}기`]}
+              textClassName="font-medium text-[14px] text-text-secondary"
+            />
           )}
         </View>
 
@@ -68,11 +70,11 @@ export default function ServiceAreaRouteScreen() {
         <View className="flex-row items-center justify-between gap-2">
           <UpdateStatus updatedAt={updatedAt} isError={isError} />
           <Text className="flex-shrink-0 font-medium text-xs text-text-secondary">
-            {NO_FORECAST_SERVICE_AREA_LABEL}
+            {APP_SERVICE_AREA_INFO_LABEL}
           </Text>
         </View>
         {heading && origin && (
-          <Text className="px-1 font-sans text-[14px] text-text-secondary">
+          <Text className="px-1 font-medium text-[14px] text-text-secondary">
             {origin} → {heading} 순서
           </Text>
         )}
@@ -86,7 +88,7 @@ export default function ServiceAreaRouteScreen() {
                 serviceArea={area}
                 // 방향 탭 안에서는 방향을 뺀 이름, 방향 탭이 없는 노선은 방향이 들어간 이름
                 title={heading ? area.shortName : area.name}
-                note={area.bidirectional ? '양방향' : getTowardsNote(area, heading)}
+                details={[area.bidirectional ? '양방향' : getTowardsNote(area, heading)]}
                 isFirst={index === 0}
                 onPress={() =>
                   router.push({ pathname: '/service-areas/detail', params: { id: area.id } })
@@ -97,7 +99,7 @@ export default function ServiceAreaRouteScreen() {
         ) : loadState === 'loading' ? (
           <View className="h-[240px] rounded-lg bg-bg-page" />
         ) : (
-          <Text className="py-12 text-center font-sans text-sm text-text-secondary">
+          <Text className="py-12 text-center font-medium text-sm text-text-secondary">
             {loadState === 'error'
               ? '휴게소 정보를 불러오지 못했습니다'
               : '이 노선에는 휴게소가 없습니다'}

@@ -18,6 +18,7 @@ import {
 import { type LayoutChangeEvent, Pressable, View } from 'react-native'
 import { Text } from './Text'
 import type { SharedValue } from 'react-native-reanimated'
+import { HorizonInfoButton } from './HorizonInfoButton'
 import { HorizonSelector } from './HorizonSelector'
 import { RECOMMEND_CARD_HEIGHT, RecommendCard, RecommendCardSkeleton } from './RecommendCard'
 import { createShadow } from '../lib/shadow'
@@ -234,17 +235,17 @@ export function RecommendSheet({
           // 제목 · 시점 선택은 폰 글꼴 크기를 따르지 않아 늘 한 줄. 화면 확대로 폭이 아주 좁을 때만 다음 줄로 내림
           className="flex-row flex-wrap items-center justify-between gap-y-2"
         >
-          {/* 앞의 형광 파란 점은 지도에서 추천 충전소 마커 색과 같음 (범례) */}
-          <View className="flex-row items-center gap-1.5">
-            <View className="size-2.5 rounded-full bg-marker-recommended" />
+          {/* 제목 옆에 시점 설명 버튼을 붙여 둠 */}
+          <View className="flex-row items-center gap-1">
             {/* 시점 선택과 한 줄에 두려고 글꼴 배율을 1로 고정 */}
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1}
-              className="font-bold text-[18px] text-text-primary"
+              className="font-bold text-[20px] text-text-primary"
             >
               추천 충전소
             </Text>
+            <HorizonInfoButton />
           </View>
           <HorizonSelector value={horizon} onChange={onHorizonChange} />
         </View>
@@ -255,7 +256,7 @@ export function RecommendSheet({
             style={{ minHeight: RECOMMEND_CARD_HEIGHT }}
             className="w-full items-center justify-center rounded-lg bg-bg-subtle px-4 py-3"
           >
-            <Text className="text-center font-sans text-sm text-text-secondary">
+            <Text className="text-center font-medium text-sm text-text-secondary">
               {RECOMMEND_MESSAGE[recommendState]}
             </Text>
           </View>
@@ -275,7 +276,7 @@ export function RecommendSheet({
             ))}
             {/* 후보가 3곳 미만이면 짧은 배열로 옴 (UC-U06 E1) */}
             {recommendations.length < 3 && (
-              <Text className="text-center font-sans text-[14px] text-text-secondary">
+              <Text className="text-center font-medium text-[14px] text-text-secondary">
                 조건에 맞는 후보가 {recommendations.length}곳뿐이에요
               </Text>
             )}

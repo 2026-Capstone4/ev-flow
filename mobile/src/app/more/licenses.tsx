@@ -20,7 +20,7 @@ export default function LicensesScreen() {
         keyExtractor={(item) => `${item.name}@${item.version}`}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         ListHeaderComponent={
-          <Text className="px-4 pb-3 pt-2 font-sans text-sm leading-[21px] text-text-secondary">
+          <Text className="px-4 pb-3 pt-2 font-medium text-sm leading-[21px] text-text-secondary">
             EV Flow는 아래 오픈소스 소프트웨어를 사용해요.{'\n'}
             항목을 누르면 각 프로젝트 페이지로 이동해요.
           </Text>
@@ -32,7 +32,7 @@ export default function LicensesScreen() {
             className="gap-0.5 border-t border-border-default px-4 py-3 active:bg-bg-subtle"
           >
             <Text className="font-medium text-[16px] text-text-primary">{item.name}</Text>
-            <Text className="font-sans text-[14px] text-text-secondary">
+            <Text className="font-medium text-[14px] text-text-secondary">
               {item.version} · {item.license}
             </Text>
           </Pressable>

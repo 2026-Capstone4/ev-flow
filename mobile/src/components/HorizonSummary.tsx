@@ -25,9 +25,24 @@ type HorizonSummaryProps = {
   horizon: HorizonMinutes
 }
 
-/** 설명 줄 배열을 문장마다 줄을 나눠 그림 */
+/**
+ * 앱에서는 보여 주지 않는 설명 문장. 큰 글씨만으로 뜻이 통해 덧붙일 필요가 없음
+ * core 문구는 웹도 같이 써서(웹은 #245 뒤로 고치지 않음) core는 두고 앱에서만 뺌
+ */
+const HIDDEN_NOTES = new Set([
+  '바로 충전할 가능성이 높아요',
+  '충전기가 1대뿐이라 금방 찰 수 있어요',
+])
+
+/** 설명 줄 배열을 문장마다 줄을 나눠 그림. 숨길 문장을 빼고 남는 게 없으면 그리지 않음 */
 function NoteLines({ lines }: { lines: string[] }) {
-  return <Text className="font-sans text-[14px] text-text-secondary">{lines.join('\n')}</Text>
+  const shown = lines.filter((line) => !HIDDEN_NOTES.has(line))
+  if (shown.length === 0) return null
+  return (
+    <Text className="font-medium text-[16px] leading-[23px] text-text-secondary">
+      {shown.join('\n')}
+    </Text>
+  )
 }
 
 /** 상세 화면 혼잡 예측 칸 아래 설명. 지금은 사용 가능 대수, 15 · 30분 후는 예상 대기나 예상 혼잡 (웹 HorizonSummary와 같음) */
@@ -42,26 +57,27 @@ export function HorizonSummary({ station, horizon }: HorizonSummaryProps) {
     // 상태는 알지만 빈 충전기가 없으면 제목에서 바로 알려 줌
     const isNoneAvailable = station.availableChargers === 0 && !isAllUnknown
     return (
-      <View className="gap-3">
-        <Text className="font-bold text-base text-text-primary">
+      <View className="gap-4">
+        <Text className="font-bold text-[18px] text-text-primary">
           {isNoneAvailable ? '사용 가능한 충전기가 없어요' : '지금 사용 가능'}
         </Text>
         {/* 빈 충전기가 있으면 대수를 크게, 모두 확인 불가면 상태를 못 받았다고 안내, 그 밖에는 15 · 30분 예측을 보도록 안내 */}
         {station.availableChargers > 0 ? (
-          <View className="gap-1">
+          <View className="gap-1.5">
             {/* Android는 안쪽 작은 글자의 줄 높이로 줄 전체를 그려 큰 숫자가 잘려서, 큰 숫자에 맞춘 줄 높이를 바깥에 둠 */}
-            <Text className="font-bold leading-[36px] text-text-primary">
-              <Text className="text-[28px]">{station.availableChargers}대</Text>
-              <Text className="text-sm text-text-secondary"> / 전체 {station.totalChargers}대</Text>
+            <Text className="font-bold leading-[42px] text-text-primary">
+              <Text className="text-[34px]">{station.availableChargers}대</Text>
+              <Text className="text-[16px] text-text-secondary">
+                {' '}
+                / 전체 {station.totalChargers}대
+              </Text>
             </Text>
-            {/* 1대뿐인 충전소는 비어 있어도 보통이라 이유를 알려 줌 */}
-            {station.totalChargers === 1 && (
-              <NoteLines lines={['충전기가 1대뿐이라 금방 찰 수 있어요']} />
-            )}
           </View>
         ) : isAllUnknown ? (
-          <View className="gap-1">
-            <Text className="font-bold text-lg text-text-secondary">상태를 확인할 수 없어요</Text>
+          <View className="gap-1.5">
+            <Text className="font-bold text-[20px] text-text-secondary">
+              상태를 확인할 수 없어요
+            </Text>
             <NoteLines
               lines={[
                 '지금은 충전기 상태를 받아오지 못했어요',
@@ -89,12 +105,12 @@ export function HorizonSummary({ station, horizon }: HorizonSummaryProps) {
   if (waitRange) {
     const waitNote = getWaitNote(p50, p90, prediction.congestion)
     return (
-      <View className="gap-3">
-        <Text className="font-bold text-base text-text-primary">
+      <View className="gap-4">
+        <Text className="font-bold text-[18px] text-text-primary">
           {getHorizonWhen(horizon)} 도착 시 예상 대기시간
         </Text>
-        <View className="gap-1">
-          <Text className="font-bold text-[28px] text-text-primary">{waitRange}</Text>
+        <View className="gap-1.5">
+          <Text className="font-bold text-[34px] text-text-primary">{waitRange}</Text>
           {waitNote && <NoteLines lines={waitNote} />}
         </View>
         {/* 대기 예측을 믿기 어려우면 0분 막대도 숨김 */}
@@ -107,18 +123,20 @@ export function HorizonSummary({ station, horizon }: HorizonSummaryProps) {
 
   // 기준선이거나 대기 모델이 꺼져 있으면 혼잡도와 설명만 보여 줌
   return (
-    <View className="gap-3">
-      <Text className="font-bold text-base text-text-primary">
+    <View className="gap-4">
+      <Text className="font-bold text-[18px] text-text-primary">
         {getHorizonWhen(horizon)} 예상 혼잡
       </Text>
-      <View className="gap-1">
+      <View className="gap-1.5">
         {/* 예측이 없으면 지금 출발의 상태를 확인할 수 없어요처럼 작은 회색 글씨 */}
         {prediction.congestion ? (
-          <Text className="font-bold text-[28px] text-text-primary">
+          <Text className="font-bold text-[34px] text-text-primary">
             {getCongestionLabel(prediction.congestion)}
           </Text>
         ) : (
-          <Text className="font-bold text-lg text-text-secondary">{getCongestionLabel(null)}</Text>
+          <Text className="font-bold text-[20px] text-text-secondary">
+            {getCongestionLabel(null)}
+          </Text>
         )}
         <NoteLines
           lines={getCongestionNote(

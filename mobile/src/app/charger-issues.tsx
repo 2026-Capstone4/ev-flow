@@ -13,7 +13,7 @@ import { Text } from '../components/Text'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
 import { useChargerIssuesData } from '@ev-flow/core/hooks/useChargerIssuesData'
-import { CHARGER_STATUS_LABEL, formatChargerSpec } from '@ev-flow/core/lib/charger'
+import { CHARGER_STATUS_LABEL, CONNECTOR_LABEL } from '@ev-flow/core/lib/charger'
 import {
   ALL_DISTRICTS,
   type ChargerIssueFilter,
@@ -41,7 +41,7 @@ function SectionHeader({ title, count, description }: SectionHeaderProps) {
       <Text className="font-bold text-base text-text-primary">
         {title} <Text className="text-text-secondary">{count}기</Text>
       </Text>
-      <KoreanText className="font-sans text-[14px] text-text-secondary">{description}</KoreanText>
+      <KoreanText className="font-medium text-[14px] text-text-secondary">{description}</KoreanText>
     </View>
   )
 }
@@ -97,24 +97,32 @@ const StationIssueCard = memo(function StationIssueCard({
           <Text numberOfLines={1} className="font-bold text-sm text-text-primary">
             {station.name}
           </Text>
-          <Text numberOfLines={1} className="font-sans text-xs text-text-secondary">
+          <Text numberOfLines={1} className="font-medium text-xs text-text-secondary">
             {station.address}
           </Text>
         </View>
         <ChevronRight size={18} color={COLORS['text-secondary']} />
       </Pressable>
+      {/* 번호 · 커넥터 · 출력은 고정 폭 칸으로 왼쪽에 나란히 두고, 상태만 오른쪽 끝. 칸마다 시작 위치가 행마다 같음 */}
       {station.chargers.map((charger, index) => (
         <View
           key={charger.chargerId}
-          className={`flex-row items-center justify-between gap-2 px-4 py-2.5 ${
+          className={`flex-row items-center gap-3 px-4 py-2.5 ${
             index === station.chargers.length - 1 ? '' : 'border-b border-border-default'
           }`}
         >
-          <KoreanText className="min-w-0 flex-shrink font-medium text-[14px] text-text-primary">
-            급속 {charger.chargerId} ·{' '}
-            {formatChargerSpec(charger.connectorTypes, charger.capacityKw)}
-          </KoreanText>
-          <Text className="flex-shrink-0 font-bold text-[14px] text-congestion-unknown">
+          <Text className="w-[52px] flex-shrink-0 font-medium text-[14px] text-text-primary">
+            급속 {charger.chargerId}
+          </Text>
+          {/* 커넥터 둘(DC차데모/DC콤보)까지 한 줄에 들어가는 폭. 셋이거나 화면이 좁으면 이 칸만 줄어 / 뒤에서 줄을 바꿈 */}
+          <Text className="w-[120px] min-w-0 shrink font-medium text-[14px] text-text-primary">
+            {charger.connectorTypes.map((type) => CONNECTOR_LABEL[type]).join('/')}
+          </Text>
+          <Text className="w-[52px] flex-shrink-0 font-medium text-[14px] text-text-primary">
+            {charger.capacityKw}kW
+          </Text>
+          {/* 남는 폭은 상태 앞에 두어 상태를 오른쪽 끝에 붙임 */}
+          <Text className="ml-auto flex-shrink-0 font-bold text-[14px] text-congestion-unknown">
             {statusLabel}
           </Text>
         </View>
@@ -127,7 +135,7 @@ const StationIssueCard = memo(function StationIssueCard({
 function EmptyRow({ message }: { message: string }) {
   return (
     <View className="mt-3 items-center rounded-md bg-bg-subtle py-5">
-      <Text className="font-sans text-sm text-text-secondary">{message}</Text>
+      <Text className="font-medium text-sm text-text-secondary">{message}</Text>
     </View>
   )
 }
@@ -286,7 +294,7 @@ export default function ChargerIssuesScreen() {
       if (isError) {
         return (
           <View className="items-center pt-16">
-            <Text className="font-sans text-sm text-text-secondary">
+            <Text className="font-medium text-sm text-text-secondary">
               충전기 정보를 불러오지 못했습니다
             </Text>
           </View>

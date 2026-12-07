@@ -6,8 +6,11 @@
 export type MarkerColor = 'low' | 'medium' | 'high' | 'unknown' | 'unavailable' | 'recommended'
 
 /** 숫자를 얹는 알약 그림. 글자 수(3~7)별로 넓이가 다름. 크기는 그림자를 뺀 알약 크기(pt) */
-export const PILL_SHADOW = 3
-export const PILL_IMAGES: Record<MarkerColor, Record<number, { image: number; width: number; height: number }>> = {
+export const PILL_SHADOW = 0
+export const PILL_IMAGES: Record<
+  MarkerColor,
+  Record<number, { image: number; width: number; height: number }>
+> = {
   low: {
     3: { image: require('../../assets/markers/pill-low-3.png'), width: 40, height: 29 },
     4: { image: require('../../assets/markers/pill-low-4.png'), width: 49, height: 29 },

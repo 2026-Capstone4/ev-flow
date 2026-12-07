@@ -6,7 +6,7 @@ import coverageBoundary from '@ev-flow/core/assets/coverage-boundary.json'
 /** 서울 밖 — 서비스 안 함 */
 const OUTSIDE_COLOR = '#374151'
 const OUTSIDE_OPACITY = 0.5
-/** 서울 안 마포구 밖 — 실시간만, 예측 · 추천 없음 */
+/** 서울 안 마포구 밖 — 실시간 · 지금 출발 추천만, 예측 없음 */
 const SEOUL_COLOR = '#6b7280'
 const SEOUL_OPACITY = 0.15
 /** 마포구 테두리. 브랜드 색(--color-brand-primary), 지도 SDK는 CSS 변수를 못 읽어 값으로 넣음 */

@@ -18,6 +18,7 @@ import { Button } from '../../../components/Button'
 import { openMapCarRoute } from '../../../lib/openMapApp'
 import { RouteOverlay, toRegion } from '../../../map/RouteOverlay'
 import { StationMarker } from '../../../map/StationMarker'
+import { toCountText, useRenderedPill } from '../../../map/markerPills'
 import { toAppZoom } from '../../../map/zoom'
 import { createShadow } from '../../../lib/shadow'
 import { KoreanText } from '../../../components/KoreanText'
@@ -67,6 +68,10 @@ export default function RouteScreen() {
     routeRetryAfterSeconds,
     retryRoute,
   } = useRouteData(origin, stationId, horizon)
+  // 도착 충전소 마커의 숫자 알약을 실행 중에 그려 둠. 길찾기 마커는 추천 색을 쓰지 않아 혼잡도 색
+  const pill = useRenderedPill(
+    station ? { color: station.congestion, text: toCountText(station) } : null,
+  )
 
   // 경로가 시트에 가리지 않게 시트 높이를 재서 지도 안쪽 여백으로 씀
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -93,6 +98,13 @@ export default function RouteScreen() {
 
   // 충전소 정보를 받은 뒤에만 목적지를 알 수 있어 그 전엔 null
   const destination = station ? { lat: station.lat, lng: station.lng, name: station.name } : null
+  // 길찾기 버튼 이벤트에 남길 목적지. ID는 화면 보기와 같은 경로의 stationId
+  // 버튼은 station을 받은 뒤(destination이 있을 때)에만 보여 이름이 빈 채로 보내지지 않음
+  const routeTarget = {
+    target: 'station',
+    station_id: stationId,
+    station_name: station?.name ?? '',
+  } as const
   const waitRange = prediction
     ? formatWaitRange(
         prediction.waitTimeP50Minutes,
@@ -142,6 +154,7 @@ export default function RouteScreen() {
             isRecommended={false}
             isDot={false}
             isHideCollided={false}
+            pill={pill}
             onTap={noop}
           />
         )}
@@ -176,10 +189,10 @@ export default function RouteScreen() {
         {station ? (
           <View className="gap-1">
             <Text className="font-bold text-lg text-text-primary">{station.name}</Text>
-            <Text className="font-sans text-[14px] text-text-secondary">{station.address}</Text>
+            <Text className="font-medium text-[14px] text-text-secondary">{station.address}</Text>
           </View>
         ) : isStationError ? (
-          <Text className="font-sans text-sm text-text-secondary">
+          <Text className="font-medium text-sm text-text-secondary">
             충전소 정보를 불러오지 못했습니다
           </Text>
         ) : (
@@ -196,7 +209,7 @@ export default function RouteScreen() {
               <View className="mt-px">
                 <TriangleAlert size={16} strokeWidth={2} color={COLORS['status-warning']} />
               </View>
-              <KoreanText className="flex-1 font-sans text-[14px] text-status-warning">
+              <KoreanText className="flex-1 font-medium text-[14px] text-status-warning">
                 {/* 경로 없음 · 호출 제한 · 그 밖의 오류 순으로 안내를 고름 */}
                 {isRouteUnavailable
                   ? '경로를 찾을 수 없어요. 다른 충전소를 선택해 주세요.'
@@ -241,17 +254,23 @@ export default function RouteScreen() {
                 )}
               </View>
               {/* 경로 출처. 받기 전에도 한 줄 자리를 잡아 다 받았을 때 시트 높이가 튀지 않게 함 */}
-              <Text className="text-right font-sans text-[12px] text-text-secondary">
+              <Text className="text-right font-medium text-[12px] text-text-secondary">
                 {providerLabel ? `경로 정보: ${providerLabel}` : ' '}
               </Text>
             </View>
             {/* 경로를 찾는 동안은 안내 버튼 자리에 진행 중 표시 */}
             {route && destination ? (
               <View className="flex-row gap-2">
-                <Button className="flex-1" onPress={() => openMapCarRoute('naver', destination)}>
+                <Button
+                  className="flex-1"
+                  onPress={() => openMapCarRoute('naver', destination, routeTarget)}
+                >
                   네이버 지도로 안내
                 </Button>
-                <Button className="flex-1" onPress={() => openMapCarRoute('kakao', destination)}>
+                <Button
+                  className="flex-1"
+                  onPress={() => openMapCarRoute('kakao', destination, routeTarget)}
+                >
                   카카오맵으로 안내
                 </Button>
               </View>
@@ -288,7 +307,7 @@ function SummaryTile({ value, label }: { value: string | null; label: string }) 
           {value}
         </Text>
       )}
-      <Text numberOfLines={1} className="font-sans text-xs text-text-secondary">
+      <Text numberOfLines={1} className="font-medium text-xs text-text-secondary">
         {label}
       </Text>
     </View>

@@ -22,28 +22,26 @@ type ChargerStatusBarProps = {
   statuses: ChargerStatus[]
 }
 
-/** 충전기 상태 비율 막대와 범례. 상세 화면 "지금 사용 가능"에서 씀 */
+/** 충전기 1대 = 1칸으로 나눈 상태 막대와 범례. 상세 화면 "지금 사용 가능"에서 씀. 칸 모양은 대기 막대(WaitRangeBar)와 같음 */
 export function ChargerStatusBar({ statuses }: ChargerStatusBarProps) {
   const counts = countChargerStatusGroups(statuses)
   // 0대인 묶음은 막대 · 범례에서 뺌
   const groups = GROUPS.filter((group) => counts[group] > 0)
+  // 묶음 순서대로 대수만큼 칸을 늘어놓음 (사용 가능 → 충전 중 → 점검 → 확인 불가). 도심 충전소는 최대 15대라 칸 수 상한은 두지 않음
+  const blocks = groups.flatMap((group) => Array.from({ length: counts[group] }, () => group))
 
   return (
     <View className="w-full gap-2">
-      <View className="h-2 flex-row gap-0.5 overflow-hidden rounded-full bg-bg-subtle">
-        {groups.map((group) => (
-          <View
-            key={group}
-            className={GROUP_CLASS[group]}
-            style={{ flexGrow: counts[group], flexBasis: 0 }}
-          />
+      <View className="flex-row gap-[3px]">
+        {blocks.map((group, index) => (
+          <View key={index} className={`h-3 flex-1 rounded-[3px] ${GROUP_CLASS[group]}`} />
         ))}
       </View>
-      <View className="flex-row flex-wrap gap-x-3 gap-y-1">
+      <View className="flex-row flex-wrap gap-x-4 gap-y-1.5">
         {groups.map((group) => (
           <View key={group} className="flex-row items-center gap-1.5">
             <View className={`size-2 rounded-full ${GROUP_CLASS[group]}`} />
-            <Text className="font-sans text-xs text-text-secondary">
+            <Text className="font-medium text-[14px] text-text-secondary">
               {CHARGER_STATUS_GROUP_LABEL[group]} {counts[group]}대
             </Text>
           </View>

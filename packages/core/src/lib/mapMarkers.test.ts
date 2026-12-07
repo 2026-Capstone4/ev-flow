@@ -3,6 +3,7 @@ import {
   isDotStation,
   isHiddenZoom,
   isInView,
+  planMarkers,
   toMarkerKey,
   toViewBounds,
   toZIndex,
@@ -32,28 +33,19 @@ describe('isHiddenZoom', () => {
 })
 
 describe('isDotStation', () => {
-  it('줌 13 이하의 서울 충전소는 점, 14부터 숫자', () => {
-    expect(isDotStation(13, station(), false)).toBe(true)
-    expect(isDotStation(14, station(), false)).toBe(false)
+  it('줌 13 이하는 지역과 상관없이 점, 14부터 숫자', () => {
+    expect(isDotStation(13, false)).toBe(true)
+    expect(isDotStation(14, false)).toBe(false)
   })
 
-  it('점 구간에서도 마포 · 추천 충전소는 숫자', () => {
-    expect(isDotStation(12, station({ predictionAvailable: true }), false)).toBe(false)
-    expect(isDotStation(12, station(), true)).toBe(false)
+  it('점 구간에서도 추천 충전소는 숫자', () => {
+    expect(isDotStation(12, true)).toBe(false)
   })
 })
 
 describe('toZIndex', () => {
-  it('추천 > 마포 > 나머지 순서로 위에 올림', () => {
-    const recommended = toZIndex(station(), true)
-    const mapo = toZIndex(station({ predictionAvailable: true }), false)
-    const others = toZIndex(station(), false)
-    expect(recommended).toBeGreaterThan(mapo)
-    expect(mapo).toBeGreaterThan(others)
-  })
-
-  it('마포 충전소도 추천이면 추천 순서', () => {
-    expect(toZIndex(station({ predictionAvailable: true }), true)).toBe(toZIndex(station(), true))
+  it('추천만 위로 올리고 나머지는 지역과 상관없이 같은 순서', () => {
+    expect(toZIndex(true)).toBeGreaterThan(toZIndex(false))
   })
 })
 
@@ -96,5 +88,77 @@ describe('toViewBounds · isInView', () => {
     expect(isInView(station({ lat: 37, lng: 127 }), view)).toBe(true)
     expect(isInView(station({ lat: 38.01, lng: 126.5 }), view)).toBe(false)
     expect(isInView(station({ lat: 37.5, lng: 125.99 }), view)).toBe(false)
+  })
+})
+
+describe('planMarkers', () => {
+  const center = { lat: 37.55, lng: 126.9 }
+  /** 가운데에서 동쪽으로 i × 0.001도씩 떨어진 충전소 n개 */
+  const line = (n: number, overrides: Partial<Station> = {}) =>
+    Array.from({ length: n }, (_, i) =>
+      station({ stationId: `S${i}`, lng: center.lng + i * 0.001, ...overrides }),
+    )
+  const base = { zoom: 15, center, isDot: () => false, isPinned: () => false }
+
+  it('상한 안이면 줌 기준대로만 숫자 · 점을 나눔', () => {
+    const stations = line(4)
+    const plan = planMarkers(stations, { ...base, isDot: (s) => s.stationId === 'S3' })
+    expect(plan.numbers.map((s) => s.stationId)).toEqual(['S0', 'S1', 'S2'])
+    expect(plan.dots.map((s) => s.stationId)).toEqual(['S3'])
+    expect(plan.clusters).toEqual([])
+  })
+
+  it('숫자가 넘치면 가운데에서 가까운 순으로 남기고 나머지는 점', () => {
+    const plan = planMarkers(line(5), { ...base, maxNumbers: 2 })
+    expect(plan.numbers.map((s) => s.stationId)).toEqual(['S0', 'S1'])
+    expect(plan.dots.map((s) => s.stationId)).toEqual(['S2', 'S3', 'S4'])
+  })
+
+  it('숫자가 넘치면 늘 숫자(추천)를 먼저 남기고, 마포라고 앞세우지 않음', () => {
+    const stations = [
+      ...line(3),
+      station({ stationId: 'MAPO', lng: center.lng + 0.5, predictionAvailable: true }),
+      station({ stationId: 'PICK', lng: center.lng + 0.9 }),
+    ]
+    const plan = planMarkers(stations, {
+      ...base,
+      maxNumbers: 2,
+      isPinned: (s) => s.stationId === 'PICK',
+    })
+    // 추천 다음은 마포가 아니라 가운데에서 가까운 S0
+    expect(plan.numbers.map((s) => s.stationId)).toEqual(['PICK', 'S0'])
+  })
+
+  it('점 구간이어도 늘 숫자인 충전소는 숫자', () => {
+    const plan = planMarkers(line(2), {
+      ...base,
+      isDot: () => true,
+      isPinned: (s) => s.stationId === 'S1',
+    })
+    expect(plan.numbers.map((s) => s.stationId)).toEqual(['S1'])
+    expect(plan.dots.map((s) => s.stationId)).toEqual(['S0'])
+  })
+
+  it('점이 넘치면 같은 격자 칸끼리 묶고, 혼자인 칸은 점으로 둠', () => {
+    // 줌 10이면 칸 한 변이 경도 약 0.18도라 0.001도 간격 3곳은 한 칸, 멀리 떨어진 1곳은 혼자
+    const near = line(3)
+    const far = station({ stationId: 'FAR', lat: 35.1, lng: 129.0 })
+    const plan = planMarkers([...near, far], {
+      ...base,
+      zoom: 10,
+      isDot: () => true,
+      maxDots: 2,
+    })
+    expect(plan.dots.map((s) => s.stationId)).toEqual(['FAR'])
+    expect(plan.clusters).toHaveLength(1)
+    expect(plan.clusters[0].count).toBe(3)
+    expect(plan.clusters[0].lng).toBeCloseTo(center.lng + 0.001)
+  })
+
+  it('같은 줌 · 같은 칸이면 묶음 ID가 같음 (지도를 끌어도 마커를 다시 만들지 않음)', () => {
+    const options = { ...base, zoom: 10, isDot: () => true, maxDots: 0 }
+    const first = planMarkers(line(3), options)
+    const moved = planMarkers(line(3), { ...options, center: { lat: 37.6, lng: 127.0 } })
+    expect(moved.clusters[0].id).toBe(first.clusters[0].id)
   })
 })

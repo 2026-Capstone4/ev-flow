@@ -16,27 +16,22 @@ const BADGE_CLASS: Record<CurrentCongestion | 'none', { box: string; text: strin
 type CongestionBadgeProps = {
   /** 현재 혼잡도 또는 예측 혼잡도. null은 예측 없음 */
   congestion: CurrentCongestion | null
-  /** 바깥에서 크기를 바꿀 때 (추천 카드는 길찾기 버튼과 같은 높이로 키움) */
+  /** 바깥에서 위치 · 크기를 바꿀 때 */
   className?: string
-  /** large = 추천 카드처럼 눌러야 하는 버튼 옆에 둘 때 글자 · 좌우 여백을 키움 */
-  size?: 'default' | 'large'
+  /** lg는 충전소 상세 화면처럼 글자를 키운 곳에서 씀 */
+  size?: 'md' | 'lg'
 }
 
-const SIZE_CLASS = {
-  default: { box: 'px-2', text: 'text-xs' },
-  large: { box: 'px-3', text: 'text-[14px]' },
-}
-
-export function CongestionBadge({
-  congestion,
-  className = '',
-  size = 'default',
-}: CongestionBadgeProps) {
+export function CongestionBadge({ congestion, className = '', size = 'md' }: CongestionBadgeProps) {
   const badgeClass = BADGE_CLASS[congestion ?? 'none']
-  const sizeClass = SIZE_CLASS[size]
+  // 큰 배지는 글자와 안쪽 여백을 함께 키움
+  const sizeClass =
+    size === 'lg'
+      ? { box: 'px-2.5 py-1', text: 'text-[14px]' }
+      : { box: 'px-2 py-1', text: 'text-xs' }
   return (
     <View
-      className={`self-start justify-center rounded-sm py-1 ${sizeClass.box} ${badgeClass.box} ${className}`}
+      className={`self-start justify-center rounded-sm ${sizeClass.box} ${badgeClass.box} ${className}`}
     >
       <Text className={`font-bold ${sizeClass.text} ${badgeClass.text}`}>
         {getCongestionLabel(congestion)}

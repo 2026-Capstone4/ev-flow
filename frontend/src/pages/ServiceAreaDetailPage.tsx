@@ -6,6 +6,7 @@ import { CenteredPage } from '@/components/CenteredPage'
 import { ChargerRow } from '@/components/ChargerRow'
 import { UpdateStatus } from '@/components/UpdateStatus'
 import { useNoIndex, usePageTitle } from '@/hooks/usePageMeta'
+import { useMapView } from '@ev-flow/core/hooks/useMapView'
 import { useNow } from '@ev-flow/core/hooks/useNow'
 import { useNationwideServiceAreaDetailData } from '@ev-flow/core/hooks/useNationwideServiceAreaDetailData'
 import { detectPlatform, getNaverCarRouteUrl } from '@ev-flow/core/lib/naverMapLink'
@@ -26,12 +27,16 @@ export function ServiceAreaDetailPage() {
   useNoIndex(isNotFound)
 
   const platform = detectPlatform(navigator.userAgent)
+  // PC 웹 지도에만 넣는 출발지. 실제로 잰 위치일 때만 (기본 위치 합정역은 넘기지 않음)
+  const { userLocation, isUserLocationMeasured } = useMapView()
+  const pcOrigin = isUserLocationMeasured ? userLocation : undefined
   // 휴게소 정보를 받은 뒤에만 목적지를 알 수 있어 그 전엔 null
   const naverMapUrl = serviceArea
     ? getNaverCarRouteUrl(
         {
           destination: { lat: serviceArea.lat, lng: serviceArea.lng, name: serviceArea.name },
           appName: window.location.origin,
+          pcOrigin,
         },
         platform,
       )
@@ -54,8 +59,18 @@ export function ServiceAreaDetailPage() {
         isReady && (
           <footer className="border-t border-border-default px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {/* 휴대폰은 네이버 지도 앱, PC는 네이버 지도 웹을 새 탭으로 엶 */}
-            {naverMapUrl && (
-              <Button className="w-full" onClick={() => openMapApp(naverMapUrl, platform, 'naver')}>
+            {naverMapUrl && serviceArea && (
+              <Button
+                className="w-full"
+                onClick={() =>
+                  openMapApp(naverMapUrl, platform, 'naver', {
+                    target: 'service_area',
+                    // 화면 보기의 service_area_id와 같은 값(주소의 id)
+                    service_area_id: id,
+                    service_area_name: serviceArea.name,
+                  })
+                }
+              >
                 네이버 지도로 길찾기
               </Button>
             )}

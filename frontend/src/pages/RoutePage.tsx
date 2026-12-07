@@ -27,9 +27,12 @@ const ROUTE_PROVIDER_LABEL = { kakao: '카카오모빌리티', naver: '네이버
 
 export function RoutePage() {
   const navigate = useNavigate()
-  const { userLocation } = useMapView()
+  const { userLocation, isUserLocationMeasured } = useMapView()
   // 출발지는 들어올 때 위치로 고정. 위치 추적으로 바뀌어도 경로를 다시 부르지 않음 (2026-11-22 결정)
   const [origin] = useState(userLocation)
+  // 들어올 때 위치가 실제로 잰 값이었는지. 기본 위치(합정역)는 PC 웹 지도 출발지로 넘기지 않음
+  const [isOriginMeasured] = useState(isUserLocationMeasured)
+  const pcOrigin = isOriginMeasured ? origin : undefined
   const { stationId = '' } = useParams()
   const [searchParams] = useSearchParams()
   const horizon = parseHorizon(searchParams.get('horizon'))
@@ -56,9 +59,13 @@ export function RoutePage() {
   // 충전소 정보를 받은 뒤에만 목적지를 알 수 있어 그 전엔 null
   const destination = station ? { lat: station.lat, lng: station.lng, name: station.name } : null
   const naverMapUrl = destination
-    ? getNaverCarRouteUrl({ destination, appName: window.location.origin }, platform)
+    ? getNaverCarRouteUrl({ destination, appName: window.location.origin, pcOrigin }, platform)
     : null
-  const kakaoMapUrl = destination ? getKakaoCarRouteUrl(destination, platform) : null
+  const kakaoMapUrl = destination ? getKakaoCarRouteUrl(destination, platform, pcOrigin) : null
+  // 이용 통계에 남길 목적지. 버튼은 충전소를 받은 뒤에만 보임
+  const routeTarget = station
+    ? ({ target: 'station', station_id: station.stationId, station_name: station.name } as const)
+    : null
   const waitRange = prediction
     ? formatWaitRange(
         prediction.waitTimeP50Minutes,
@@ -174,17 +181,18 @@ export function RoutePage() {
               {/* 경로를 찾는 동안은 안내 버튼 자리에 진행 중 표시. 휴대폰은 지도 앱, PC는 지도 웹을 새 탭으로 엶 */}
               {route ? (
                 naverMapUrl &&
-                kakaoMapUrl && (
+                kakaoMapUrl &&
+                routeTarget && (
                   <div className="flex gap-2">
                     <Button
                       className="flex-1"
-                      onClick={() => openMapApp(naverMapUrl, platform, 'naver')}
+                      onClick={() => openMapApp(naverMapUrl, platform, 'naver', routeTarget)}
                     >
                       네이버 지도로 안내
                     </Button>
                     <Button
                       className="flex-1"
-                      onClick={() => openMapApp(kakaoMapUrl, platform, 'kakao')}
+                      onClick={() => openMapApp(kakaoMapUrl, platform, 'kakao', routeTarget)}
                     >
                       카카오맵으로 안내
                     </Button>

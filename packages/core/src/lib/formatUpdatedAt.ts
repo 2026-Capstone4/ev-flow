@@ -11,11 +11,20 @@ export function formatElapsed(from: Date, now: Date) {
   return `${Math.floor(minutes / 60)}시간 전`
 }
 
-/** 갱신 상태 문구. 실패해도 마지막 정상값이 있으면 그 시각을 함께 표시 */
-export function getUpdateStatusText(updatedAt: Date | null, isError: boolean, now: Date) {
-  if (!updatedAt) return isError ? '충전소 정보를 불러오지 못했습니다' : null
+/**
+ * 갱신 상태 문구를 칸으로 나눠 돌려줌. 앱은 칸 사이를 세로선으로 그림
+ * 실패해도 마지막 정상값이 있으면 그 시각을 함께 표시
+ */
+export function getUpdateStatusParts(updatedAt: Date | null, isError: boolean, now: Date) {
+  // 아직 정상값이 없으면 첫 조회 실패 문구 한 칸, 불러오는 중이면 없음
+  if (!updatedAt) return isError ? ['충전소 정보를 불러오지 못했습니다'] : null
   const clock = formatClock(updatedAt)
   return isError
-    ? `갱신 실패 · ${clock} 데이터 표시 중`
-    : `${clock} 기준 · ${formatElapsed(updatedAt, now)} 갱신`
+    ? ['갱신 실패', `${clock} 데이터 표시 중`]
+    : [`${clock} 기준`, `${formatElapsed(updatedAt, now)} 갱신`]
+}
+
+/** 갱신 상태 문구 한 줄. 칸 사이는 가운데 점 (웹이 씀) */
+export function getUpdateStatusText(updatedAt: Date | null, isError: boolean, now: Date) {
+  return getUpdateStatusParts(updatedAt, isError, now)?.join(' · ') ?? null
 }

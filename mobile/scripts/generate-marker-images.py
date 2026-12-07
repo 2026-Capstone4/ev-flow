@@ -1,7 +1,8 @@
 """
 지도 마커 그림(PNG)과 그 목록(src/map/markerImages.ts)을 만든다
 네이버 지도 SDK 마커는 이미지를 지도 엔진이 그리므로, 웹의 HTML 마커 대신 모양별 그림을 미리 만들어 둠
-숫자("3/5")는 그림에 넣지 않고 SDK 캡션으로 가운데에 얹음 → 색 · 글자 수 조합만 그림으로 만들면 됨
+숫자("3/5")가 든 알약은 앱이 실행 중에 그림 (modules/marker-renderer, 12/7). 여기서는 숫자 없는 빈 알약과 색 점만 만듦
+빈 알약은 실행 중 그림이 아직 없을 때(그리는 중 · 모듈이 없는 개발 빌드) SDK 캡션을 얹어 잠깐 씀
 
 실행: python3 mobile/scripts/generate-marker-images.py (Pillow 필요). 색을 바꾸면 다시 실행
 """
@@ -15,7 +16,8 @@ MOBILE = Path(__file__).resolve().parent.parent
 OUT_DIR = MOBILE / "assets" / "markers"
 TS_FILE = MOBILE / "src" / "map" / "markerImages.ts"
 THEME_COLORS = MOBILE.parent / "packages" / "core" / "src" / "lib" / "theme.ts"
-FONT = MOBILE / "node_modules" / "pretendard" / "dist" / "public" / "static" / "Pretendard-Bold.otf"
+FONT_DIR = MOBILE / "node_modules" / "pretendard" / "dist" / "public" / "static"
+FONT = FONT_DIR / "Pretendard-Bold.otf"
 
 # 그림 배율. 파일 이름에 @3x를 붙여 RN이 화면 배율에 맞춰 크기를 계산하게 함
 SCALE = 3
@@ -25,8 +27,8 @@ TEXT_SIZE = 13
 PAD_X = 8
 PAD_Y = 4
 BORDER = 1
-# 그림자를 그릴 여백 (웹 drop-shadow 0 2px 2px)
-SHADOW = 3
+# 그림자를 그릴 여백 (웹 drop-shadow 0 2px 2px). 0이면 그림자 없이 알약만 그림 (12/3 앱은 그림자 뺌)
+SHADOW = 0
 # 안쪽 색 크기(반지름 4)는 웹 색 점과 같고, 흰 테두리는 Figma에 맞춰 1 (웹은 아직 2)
 DOT_RADIUS = 5
 DOT_INNER_RADIUS = 4
@@ -62,6 +64,9 @@ def pill_size(length, font):
 
 def with_shadow(shape, size):
     """도형 아래로 2pt 내린 흐린 그림자를 깔아 웹 drop-shadow와 비슷하게 함"""
+    # 그림자 여백이 0이면 그림자를 깔지 않고 도형만 돌려줌
+    if SHADOW == 0:
+        return shape
     width, height = size
     canvas = Image.new("RGBA", ((width + SHADOW * 2) * SCALE, (height + SHADOW * 2) * SCALE))
     alpha = shape.getchannel("A").point(lambda a: a * 64 // 255)
@@ -103,6 +108,9 @@ def main():
     colors = read_theme_colors()
     font = ImageFont.truetype(str(FONT), TEXT_SIZE * SCALE)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    # 예전 그림을 지우고 다시 만듦. 지금은 쓰지 않는 그림(예전에 숫자를 구운 알약 등)이 남지 않게 함
+    for old in OUT_DIR.glob("*.png"):
+        old.unlink()
     pills = {}
     for name, token in COLOR_TOKENS.items():
         color = colors[token]

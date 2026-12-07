@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { AppInstallChip } from '@/components/AppInstallChip'
 import { AppInstallSheet } from '@/components/AppInstallSheet'
 import { BottomTab } from '@/components/BottomTab'
 import { DevZoomBadge } from '@/components/DevZoomBadge'
@@ -55,7 +56,8 @@ const NOTICE_DURATION_MS = 3000
 export function MapHomePage() {
   const navigate = useNavigate()
   // 예측 시점 · 필터는 검색 화면과 함께 쓰고, 상세에서 뒤로 돌아와도 유지됨
-  const { horizon, setHorizon, filters, setFilters, userLocation } = useMapView()
+  const { horizon, setHorizon, filters, setFilters, userLocation, isUserLocationMeasured } =
+    useMapView()
   // 길찾기 화면의 "다른 추천 충전소 보기"로 오면 추천 시트를 펼친 채로 시작
   const location = useLocation()
   const [sheetLevel, setSheetLevel] = useState<SheetLevel>(() =>
@@ -67,7 +69,11 @@ export function MapHomePage() {
   /** 헤더까지만 남기고 카드를 모두 내린 상태. 지도를 넓게 볼 때 씀 */
   const isSheetMinimized = sheetLevel === 'minimized'
 
-  const { containerRef, map, status } = useNaverMap({ center: MAPO_CENTER, zoom: 14 })
+  // 이미 위치를 받은 뒤 돌아왔으면 그 위치에서, 아니면 마포구 중심에서 시작함 (마포구 밖 사용자도 자기 위치에서 봄)
+  const { containerRef, map, status } = useNaverMap({
+    center: isUserLocationMeasured ? userLocation : MAPO_CENTER,
+    zoom: 14,
+  })
   const {
     stations,
     allStations,
@@ -100,6 +106,31 @@ export function MapHomePage() {
   useCoverageMask(map)
   const { isZoomedOut } = useStationMarkers(map, stations, handleMarkerSelect, recommendedIds)
   useMyLocationMarker(map, userLocation)
+
+  // 이 화면에서 처음 위치를 받으면(이미 허용한 사람의 위치 따라가기) 한 번만 지도를 그 위치로 옮김 (앱과 같음)
+  // 그 전에 사용자가 지도를 끌었으면 보던 곳을 그대로 둠
+  const hasPannedToFirstFixRef = useRef(isUserLocationMeasured)
+  const hasUserDraggedMapRef = useRef(false)
+  useEffect(() => {
+    // 지도가 아직 없으면 붙일 곳이 없음
+    if (!map) return
+    const { maps } = window.naver
+    const listener = maps.Event.addListener(map, 'dragstart', () => {
+      hasUserDraggedMapRef.current = true
+    })
+    return () => {
+      // 인증 실패로 SDK가 비워졌으면 정리 호출도 예외를 던지므로 건너뜀
+      if (window.naver.maps) maps.Event.removeListener(listener)
+    }
+  }, [map])
+  useEffect(() => {
+    // 지도가 없거나, 위치를 아직 못 받았거나, 이미 한 번 옮겼으면 건너뜀
+    if (!map || !isUserLocationMeasured || hasPannedToFirstFixRef.current) return
+    hasPannedToFirstFixRef.current = true
+    // 사용자가 먼저 지도를 움직였으면 옮기지 않음
+    if (hasUserDraggedMapRef.current) return
+    map.panTo(new window.naver.maps.LatLng(userLocation.lat, userLocation.lng))
+  }, [map, isUserLocationMeasured, userLocation])
 
   // 처음 들어온 사용자에게만 사용법 안내를 띄움. 본 기록은 브라우저(localStorage)에 남김
   // 더보기의 "첫 방문 안내 다시 보기"로 왔으면(state.showOnboarding) 본 적이 있어도 띄움
@@ -158,14 +189,11 @@ export function MapHomePage() {
       return
     }
     const result = await locate()
-    // 이 버튼으로 처음 권한을 허용했으면 그때부터 위치를 따라감 (마포구 밖이어도 허용은 된 것)
-    recheckTracking(result.ok || result.reason === 'out-of-area')
-    // 찾았으면 그 위치로, 마포구 밖이면 마지막 사용자 위치로 지도를 옮김
-    if (result.ok || result.reason === 'out-of-area') {
-      panTo(result.ok ? result.location : userLocation)
-    }
-    // 못 쓴 이유는 잠깐 안내 (권한 거부 · HTTPS 아님 · 마포구 밖 등)
-    if (!result.ok) setNotice({ id: Date.now(), message: LOCATE_FAILURE_MESSAGE[result.reason] })
+    // 이 버튼으로 처음 권한을 허용했으면 그때부터 위치를 따라감
+    recheckTracking(result.ok)
+    // 찾았으면 그 위치로 지도를 옮기고, 못 쓴 이유는 잠깐 안내 (권한 거부 · HTTPS 아님 등)
+    if (result.ok) panTo(result.location)
+    else setNotice({ id: Date.now(), message: LOCATE_FAILURE_MESSAGE[result.reason] })
   }
 
   // 펼침 · 접힘 · 손 뗐을 때만 애니메이션. 데이터가 와서 높이를 처음 잴 때 시트가 미끄러져 내려오지 않게 함
@@ -255,9 +283,12 @@ export function MapHomePage() {
               </div>
             )}
           </div>
-          {/* 왼쪽 갱신 상태, 오른쪽 상태 이상 충전기 버튼 (검색창 오른쪽 아래) */}
+          {/* 왼쪽 갱신 상태 · 그 아래 앱으로 보기 칩, 오른쪽 상태 이상 충전기 버튼 (검색창 오른쪽 아래) */}
           <div className="flex w-full items-start justify-between gap-2">
-            <UpdateStatus updatedAt={updatedAt} isError={isStationsError} />
+            <div className="flex flex-col items-start gap-2">
+              <UpdateStatus updatedAt={updatedAt} isError={isStationsError} />
+              <AppInstallChip />
+            </div>
             <ChargerIssuesButton onClick={() => navigate('/charger-issues')} />
           </div>
           {notice && <MapNotice key={notice.id} message={notice.message} />}

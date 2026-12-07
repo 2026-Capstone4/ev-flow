@@ -5,10 +5,10 @@ import { OPERATOR_NAME, PRIVACY_PATH, SERVICE_NAME, SUPPORT_EMAIL } from '@/lib/
 /** 묻고 답하기. 답은 문장마다 한 줄씩 (안내 문구 줄바꿈 규칙) */
 const FAQ_ITEMS: { question: string; answer: string[] }[] = [
   {
-    question: '왜 추천이 안 나오나요?',
+    question: '왜 혼잡 예측이 안 나오나요?',
     answer: [
-      '혼잡 예측과 AI 추천은 서울 마포구 급속 충전소만 제공해요.',
-      '현재 위치가 마포구 밖이면 추천 기준 위치가 바뀌지 않고, 다른 지역 충전소에는 예측이 없어요.',
+      '혼잡 예측은 서울 마포구 급속 충전소만 제공해요.',
+      '다른 지역은 이동 시간과 충전기 현재 상태로 추천해요.',
     ],
   },
   {
@@ -22,7 +22,7 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
     question: '위치 권한을 꼭 허용해야 하나요?',
     answer: [
       '허용하지 않아도 쓸 수 있어요.',
-      '위치는 현재 위치 버튼을 누를 때만 확인하고, 거부하면 마포구 안의 기본 위치(합정역 근처)를 기준으로 추천해요.',
+      '위치는 웹을 쓰는 동안에만 확인하고, 거부하면 마포구 안의 기본 위치(합정역 근처)를 기준으로 추천해요.',
     ],
   },
   {
@@ -37,7 +37,7 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
 /** 서비스 지역 표. 지역마다 제공하는 기능이 다름 */
 const SERVICE_AREAS: { area: string; feature: string }[] = [
   { area: '서울 마포구 급속 충전소', feature: '혼잡 예측 · AI 추천 · 충전기 실시간 상태' },
-  { area: '서울 다른 지역', feature: '충전기 실시간 상태만' },
+  { area: '서울 다른 지역', feature: '충전기 실시간 상태 · 지금 출발 추천' },
   { area: '고속도로 휴게소 (천안 구간)', feature: '현재 충전기 현황만 (혼잡 예측 없음)' },
 ]
 
