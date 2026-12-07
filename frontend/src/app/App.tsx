@@ -5,6 +5,7 @@ import { AdminLayout } from '@/app/AdminLayout'
 import { MapViewProvider } from '@ev-flow/core/app/MapViewProvider'
 import { AppInstallQrCard } from '@/components/AppInstallQrCard'
 import { queryClient } from '@/app/queryClient'
+import { useScreenTracking } from '@/lib/analytics'
 import { AdminLoginPage } from '@/pages/AdminLoginPage'
 import { ChargerIssuesPage } from '@/pages/ChargerIssuesPage'
 import { PRIVACY_PATH, SUPPORT_PATH } from '@/lib/serviceInfo'
@@ -42,6 +43,12 @@ const AdminChargerIssuesPage = lazy(() =>
 const AdminCollectionPage = lazy(() =>
   loadAdminCollectionPage().then((module) => ({ default: module.AdminCollectionPage })),
 )
+
+// 화면 이동을 이용 통계로 남김 (VITE_POSTHOG_KEY가 없으면 아무것도 안 함). 라우터 주소를 읽어야 해서 BrowserRouter 안에 둠
+function ScreenTracker() {
+  useScreenTracking()
+  return null
+}
 
 export function App() {
   return (
@@ -82,6 +89,7 @@ export function App() {
             {/* 위 경로에 하나도 맞지 않는 주소 (React Router가 순서와 상관없이 가장 나중에 고름) */}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          <ScreenTracker />
           {/* 앱 설치 QR은 화면을 옮겨도 사라지지 않도록 Routes 밖에 한 번만 둠 */}
           <AppInstallQrCard />
         </BrowserRouter>

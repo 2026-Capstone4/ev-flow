@@ -55,7 +55,10 @@ export function ServiceAreaDetailPage() {
           <footer className="border-t border-border-default px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {/* 휴대폰은 네이버 지도 앱, PC는 네이버 지도 웹을 새 탭으로 엶 */}
             {naverMapUrl && (
-              <Button className="w-full" onClick={() => openMapApp(naverMapUrl, platform, 'naver')}>
+              <Button
+                className="w-full"
+                onClick={() => openMapApp(naverMapUrl, platform, 'naver', 'service_area')}
+              >
                 네이버 지도로 길찾기
               </Button>
             )}

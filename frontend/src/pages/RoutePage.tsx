@@ -178,13 +178,13 @@ export function RoutePage() {
                   <div className="flex gap-2">
                     <Button
                       className="flex-1"
-                      onClick={() => openMapApp(naverMapUrl, platform, 'naver')}
+                      onClick={() => openMapApp(naverMapUrl, platform, 'naver', 'station')}
                     >
                       네이버 지도로 안내
                     </Button>
                     <Button
                       className="flex-1"
-                      onClick={() => openMapApp(kakaoMapUrl, platform, 'kakao')}
+                      onClick={() => openMapApp(kakaoMapUrl, platform, 'kakao', 'station')}
                     >
                       카카오맵으로 안내
                     </Button>

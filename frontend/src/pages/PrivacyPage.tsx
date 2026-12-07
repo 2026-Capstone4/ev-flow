@@ -3,7 +3,7 @@ import { InfoPageLayout, InfoSection } from '@/components/InfoPageLayout'
 import { OPERATOR_NAME, SERVICE_NAME, SUPPORT_EMAIL, SUPPORT_PATH } from '@/lib/serviceInfo'
 
 /** 시행일. 내용을 바꿔 다시 배포하면 이 날짜도 바꿈 */
-const EFFECTIVE_DATE = '2026년 12월 2일'
+const EFFECTIVE_DATE = '2026년 12월 7일'
 
 const LIST_CLASS = 'flex list-disc flex-col gap-1.5 pl-5'
 
@@ -36,10 +36,12 @@ export function PrivacyPage() {
             서버가 접속할 때마다 자동으로 남기는 기록이에요.
           </li>
           <li>
-            <b>앱 이용 기록(앱만)</b>: 앱 설치 · 실행 시각, 본 화면 이름, 길찾기 버튼을 누른 기록,
-            기기 종류 · OS 버전 · 앱 버전, 앱이 만든 무작위 식별자.
+            <b>이용 기록</b>: 본 화면 이름, 길찾기 버튼을 누른 기록, 무작위 식별자.
             <br />
-            위치 · 검색어는 이용 기록에 넣지 않아요.
+            앱은 설치 · 실행 시각과 기기 종류 · OS 버전 · 앱 버전을, 웹은 방문 시각과 브라우저 종류,
+            들어온 경로(이전 사이트 주소)를 함께 남겨요.
+            <br />
+            위치 · 검색어와 충전소 번호 같은 주소 속 값은 이용 기록에 넣지 않아요.
           </li>
         </ul>
         <p className="text-text-secondary">
@@ -61,7 +63,8 @@ export function PrivacyPage() {
       <InfoSection title="3. 위치정보 처리">
         <ul className={LIST_CLASS}>
           <li>
-            앱 · 웹을 쓰는 동안, 현재 위치 버튼을 누를 때만 위치를 확인해요.
+            현재 위치 버튼을 누를 때 위치를 확인하고, 권한을 허용했다면 앱 · 웹을 쓰는 동안 위치를
+            따라가요.
             <br />
             앱을 쓰지 않을 때(백그라운드) 위치를 확인하지 않아요.
           </li>
@@ -101,7 +104,7 @@ export function PrivacyPage() {
             <b>과다 호출 제한용 IP 횟수</b>: 60초 뒤 자동으로 지워져요.
           </li>
           <li>
-            <b>앱 이용 기록</b>: 1년 동안 보관하고, 기간이 지난 기록은 분석 서비스가 차례로 지워요.
+            <b>이용 기록</b>: 1년 동안 보관하고, 기간이 지난 기록은 분석 서비스가 차례로 지워요.
           </li>
           <li>
             <b>위치 정보</b>: 저장하지 않아요.
@@ -127,7 +130,7 @@ export function PrivacyPage() {
             호스팅이에요.
           </li>
           <li>
-            <b>PostHog(앱 이용 통계)</b>: 앱 이용 기록을 보관하고 분석해요.
+            <b>PostHog(이용 통계)</b>: 앱 · 웹 이용 기록을 보관하고 분석해요.
           </li>
         </ul>
         <p className="text-text-secondary">위 경우 외에는 개인정보를 다른 곳에 제공하지 않아요.</p>
@@ -136,14 +139,14 @@ export function PrivacyPage() {
       <InfoSection title="6. 개인정보의 국외 이전">
         <ul className={LIST_CLASS}>
           <li>이전받는 자: PostHog, Inc. (미국)</li>
-          <li>이전 항목: 1번의 앱 이용 기록</li>
-          <li>시기와 방법: 앱을 쓰는 동안 암호화된 연결(HTTPS)로 수시로 보내요.</li>
+          <li>이전 항목: 1번의 이용 기록</li>
+          <li>시기와 방법: 앱 · 웹을 쓰는 동안 암호화된 연결(HTTPS)로 수시로 보내요.</li>
           <li>목적과 보유 기간: 이용 통계, 1년 동안 보관 (기간이 지난 기록은 차례로 지워요)</li>
         </ul>
         <p className="text-text-secondary">
-          국외 이전을 원하지 않으면 앱을 지워 주세요.
+          국외 이전을 원하지 않으면 앱을 지워 주세요. 앱을 지우면 더 보내지 않아요.
           <br />
-          앱을 지우면 더 보내지 않아요. 웹은 이용 기록을 보내지 않아요.
+          웹은 브라우저 설정에서 추적 안 함(Do Not Track)을 켜면 보내지 않아요.
         </p>
       </InfoSection>
 
@@ -156,14 +159,14 @@ export function PrivacyPage() {
             무작위 식별자는 이름 · 연락처 · 광고 식별자와 연결하지 않아요.
           </li>
           <li>
-            <b>웹</b>: 처음 사용법 안내를 봤는지 여부와 마지막으로 받은 충전소 목록을 브라우저
-            저장소(localStorage)에 저장해요.
+            <b>웹</b>: 처음 사용법 안내를 봤는지 여부, 마지막으로 받은 충전소 목록, 이용 통계용
+            무작위 식별자를 브라우저 저장소(localStorage)에 저장해요.
             <br />
             충전소 목록은 다음 방문 때 지도를 빨리 그리려는 것으로, 개인정보가 들어 있지 않아요.
           </li>
         </ul>
         <p className="text-text-secondary">
-          웹은 쿠키나 브라우저 저장소로 이용자를 식별 · 추적하지 않아요.
+          웹은 쿠키를 쓰지 않고, 무작위 식별자를 이름 · 연락처와 연결하지 않아요.
           <br />
           앱을 지우거나 브라우저 저장 데이터를 지우면 함께 지워져요.
         </p>

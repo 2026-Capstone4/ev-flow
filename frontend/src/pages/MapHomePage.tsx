@@ -158,14 +158,11 @@ export function MapHomePage() {
       return
     }
     const result = await locate()
-    // 이 버튼으로 처음 권한을 허용했으면 그때부터 위치를 따라감 (마포구 밖이어도 허용은 된 것)
-    recheckTracking(result.ok || result.reason === 'out-of-area')
-    // 찾았으면 그 위치로, 마포구 밖이면 마지막 사용자 위치로 지도를 옮김
-    if (result.ok || result.reason === 'out-of-area') {
-      panTo(result.ok ? result.location : userLocation)
-    }
-    // 못 쓴 이유는 잠깐 안내 (권한 거부 · HTTPS 아님 · 마포구 밖 등)
-    if (!result.ok) setNotice({ id: Date.now(), message: LOCATE_FAILURE_MESSAGE[result.reason] })
+    // 이 버튼으로 처음 권한을 허용했으면 그때부터 위치를 따라감
+    recheckTracking(result.ok)
+    // 찾았으면 그 위치로 지도를 옮기고, 못 쓴 이유는 잠깐 안내 (권한 거부 · HTTPS 아님 등)
+    if (result.ok) panTo(result.location)
+    else setNotice({ id: Date.now(), message: LOCATE_FAILURE_MESSAGE[result.reason] })
   }
 
   // 펼침 · 접힘 · 손 뗐을 때만 애니메이션. 데이터가 와서 높이를 처음 잴 때 시트가 미끄러져 내려오지 않게 함

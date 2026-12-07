@@ -10,5 +10,8 @@
  */
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
-/** 현재 위치(GPS) 사용 여부. 꺼져 있어도 버튼은 보이고, 누르면 시연 위치로 지도만 옮김. 시연은 고정 좌표로 하므로 기본은 끔 (.env의 VITE_USE_GEOLOCATION) */
-export const IS_GEOLOCATION_ENABLED = import.meta.env.VITE_USE_GEOLOCATION === 'true'
+/**
+ * 현재 위치(GPS) 사용 여부. 기본은 켬 (2026-12-07, 앱과 같게)
+ * 시연 녹화처럼 위치를 고정할 때만 .env에 VITE_USE_GEOLOCATION=false. 그때도 버튼은 보이고, 누르면 시연 위치로 지도만 옮김
+ */
+export const IS_GEOLOCATION_ENABLED = import.meta.env.VITE_USE_GEOLOCATION !== 'false'
