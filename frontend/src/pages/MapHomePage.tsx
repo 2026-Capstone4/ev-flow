@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { AppInstallChip } from '@/components/AppInstallChip'
 import { AppInstallSheet } from '@/components/AppInstallSheet'
 import { BottomTab } from '@/components/BottomTab'
 import { DevZoomBadge } from '@/components/DevZoomBadge'
@@ -282,9 +283,12 @@ export function MapHomePage() {
               </div>
             )}
           </div>
-          {/* 왼쪽 갱신 상태, 오른쪽 상태 이상 충전기 버튼 (검색창 오른쪽 아래) */}
+          {/* 왼쪽 갱신 상태 · 그 아래 앱으로 보기 칩, 오른쪽 상태 이상 충전기 버튼 (검색창 오른쪽 아래) */}
           <div className="flex w-full items-start justify-between gap-2">
-            <UpdateStatus updatedAt={updatedAt} isError={isStationsError} />
+            <div className="flex flex-col items-start gap-2">
+              <UpdateStatus updatedAt={updatedAt} isError={isStationsError} />
+              <AppInstallChip />
+            </div>
             <ChargerIssuesButton onClick={() => navigate('/charger-issues')} />
           </div>
           {notice && <MapNotice key={notice.id} message={notice.message} />}
