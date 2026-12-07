@@ -39,7 +39,8 @@ export default function ServiceAreaDetailScreen() {
         lng: serviceArea.lng,
         name: serviceArea.name,
       },
-      'service_area',
+      // ID는 화면 보기와 같은 ?id= 값
+      { target: 'service_area', service_area_id: id, service_area_name: serviceArea.name },
     )
   }
 
