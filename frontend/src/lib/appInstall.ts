@@ -44,3 +44,45 @@ export function dismissAppInstallForToday(now?: Date) {
     // 저장하지 못하면 다음에 들어올 때 안내가 다시 뜰 뿐이라 그냥 넘어감
   }
 }
+
+/**
+ * 지도 홈 앱으로 보기 칩을 X로 닫은 시각(ms)을 남기는 키
+ * 위 안내 카드와 따로 둬서, 카드를 닫아도 칩은 계속 보이게 함
+ */
+export const APP_INSTALL_CHIP_HIDDEN_AT_KEY = 'evflow:app-install-chip-hidden-at:v1'
+
+/** 칩을 닫으면 숨겨 두는 시간 (1일) */
+export const APP_INSTALL_CHIP_HIDE_MS = 24 * 60 * 60 * 1000
+
+/**
+ * 이 기기에서 열 앱 설치 링크를 돌려줌. 설치할 수 있는 앱이 없으면 null
+ * Android는 Play 비공개 테스트라 아직 null, 정식 출시되면 여기에 Play 링크(app.evflowkr.evflow)만 더하면 칩이 뜸
+ */
+export function getAppInstallUrl(userAgent: string = navigator.userAgent): string | null {
+  // 아이폰이면 App Store로 보냄
+  if (isIPhone(userAgent)) return APP_STORE_URL
+  return null
+}
+
+/** 칩을 닫은 지 1일이 안 지났는지 확인함 */
+export function isAppInstallChipHidden(now: number = Date.now()) {
+  // 저장소가 막힌 브라우저는 읽는 순간 에러가 나서 try 안에서 꺼냄
+  try {
+    const hiddenAt = Number(localStorage.getItem(APP_INSTALL_CHIP_HIDDEN_AT_KEY))
+    // 기록이 없거나 숫자가 아니면 닫은 적이 없는 것으로 봄
+    if (!hiddenAt) return false
+    return now - hiddenAt < APP_INSTALL_CHIP_HIDE_MS
+  } catch {
+    // 읽지 못하면 칩을 띄움
+    return false
+  }
+}
+
+/** 칩을 지금부터 1일 동안 숨기도록 닫은 시각을 기록함 */
+export function hideAppInstallChip(now: number = Date.now()) {
+  try {
+    localStorage.setItem(APP_INSTALL_CHIP_HIDDEN_AT_KEY, String(now))
+  } catch {
+    // 저장하지 못하면 다음에 들어올 때 칩이 다시 뜰 뿐이라 그냥 넘어감
+  }
+}
