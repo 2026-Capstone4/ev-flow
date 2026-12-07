@@ -13,7 +13,7 @@ const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY ?? ''
 const POSTHOG_HOST = 'https://us.i.posthog.com'
 
 /**
- * 화면 경로 패턴. 실제 주소(/stations/123) 대신 이 패턴으로 보내 충전소 ID가 남지 않고 화면별로 모임
+ * 화면 경로 패턴. 실제 주소(/stations/123) 대신 이 패턴으로 보내 화면별로 모임 (어느 충전소인지는 station_id로 따로 보냄)
  * App.tsx의 사용자 화면 경로와 맞춤. 여기 없는 주소는 not_found로 보냄
  */
 const SCREEN_PATTERNS = [
