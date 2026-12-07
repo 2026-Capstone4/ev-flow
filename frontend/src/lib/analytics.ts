@@ -131,9 +131,17 @@ const posthogReady = POSTHOG_KEY
 
 /** 웹에서 보내는 행동 이벤트 이름과 속성. 앱 AnalyticsEvents와 같은 이름 · 값을 씀 */
 type AnalyticsEvents = {
-  /** 지도 앱 길찾기 버튼을 누름. 추천을 실제로 쓴 것으로 보는 핵심 행동 */
-  route_opened: { app: 'naver' | 'kakao'; target: 'station' | 'service_area' }
+  /**
+   * 지도 앱 길찾기 버튼을 누름. 추천을 실제로 쓴 것으로 보는 핵심 행동
+   * 버튼은 데이터를 받은 뒤에만 보여서 이름이 늘 정확함. 화면 보기와 같은 ID에 이름을 더해 실제로 간 곳을 이름으로 봄
+   */
+  route_opened: { app: 'naver' | 'kakao' } & RouteOpenedTarget
 }
+
+/** 길찾기 목적지. 충전소면 station_*, 휴게소면 service_area_* (앱과 같은 이름) */
+export type RouteOpenedTarget =
+  | { target: 'station'; station_id: string; station_name: string }
+  | { target: 'service_area'; service_area_id: string; service_area_name: string }
 
 /** 행동 이벤트 하나를 보냄. 키가 없는 빌드에서는 아무것도 안 함 */
 export function track<E extends keyof AnalyticsEvents>(event: E, properties: AnalyticsEvents[E]) {
