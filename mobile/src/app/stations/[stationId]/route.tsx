@@ -18,6 +18,7 @@ import { Button } from '../../../components/Button'
 import { openMapCarRoute } from '../../../lib/openMapApp'
 import { RouteOverlay, toRegion } from '../../../map/RouteOverlay'
 import { StationMarker } from '../../../map/StationMarker'
+import { toCountText, useRenderedPill } from '../../../map/markerPills'
 import { toAppZoom } from '../../../map/zoom'
 import { createShadow } from '../../../lib/shadow'
 import { KoreanText } from '../../../components/KoreanText'
@@ -67,6 +68,10 @@ export default function RouteScreen() {
     routeRetryAfterSeconds,
     retryRoute,
   } = useRouteData(origin, stationId, horizon)
+  // 도착 충전소 마커의 숫자 알약을 실행 중에 그려 둠. 길찾기 마커는 추천 색을 쓰지 않아 혼잡도 색
+  const pill = useRenderedPill(
+    station ? { color: station.congestion, text: toCountText(station) } : null,
+  )
 
   // 경로가 시트에 가리지 않게 시트 높이를 재서 지도 안쪽 여백으로 씀
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -142,6 +147,7 @@ export default function RouteScreen() {
             isRecommended={false}
             isDot={false}
             isHideCollided={false}
+            pill={pill}
             onTap={noop}
           />
         )}

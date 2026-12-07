@@ -252,6 +252,8 @@ const config: ExpoConfig = {
           './node_modules/pretendard/dist/public/static/Pretendard-Medium.otf',
           './node_modules/pretendard/dist/public/static/Pretendard-SemiBold.otf',
           './node_modules/pretendard/dist/public/static/Pretendard-Bold.otf',
+          // 지도 마커 숫자 알약(modules/marker-renderer)이 네이티브에서 이 이름으로 불러 그림
+          './node_modules/pretendard/dist/public/static/Pretendard-Black.otf',
         ],
       },
     ],
