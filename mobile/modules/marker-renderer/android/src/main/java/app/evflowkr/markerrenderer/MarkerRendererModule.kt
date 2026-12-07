@@ -54,6 +54,8 @@ class MarkerRendererModule : Module() {
       val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = loadTypeface(style.fontName)
         textSize = (style.fontSize * density).toFloat()
+        // 숫자마다 폭이 달라 1/1과 4/4 알약 길이가 달라지지 않게, 0~9를 같은 폭 글리프로 바꿈
+        fontFeatureSettings = "'tnum'"
       }
       // 숫자 0의 위 끝이 기준선에서 얼마나 위인지(px). bounds.top은 기준선 위라 음수
       val digitBounds = Rect()

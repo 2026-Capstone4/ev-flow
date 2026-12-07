@@ -25,7 +25,8 @@ const PILL_SHAPE = {
  * 그리는 방식 자체를 바꿀 때(네이티브 그리기 코드 등) 올리는 번호
  * 모양 값 · 색은 아래 PILL_STYLE의 해시에 들어가서, 바꾸면 따로 올리지 않아도 기기 캐시를 새로 그림
  */
-const PILL_DRAW_VERSION = 1
+// 2: 고정폭 숫자(tnum)를 켜서 같은 자릿수면 알약 길이가 같음
+const PILL_DRAW_VERSION = 2
 
 /** 네이티브에 한 번에 넘길 알약 수. 너무 많으면 첫 결과가 늦게 오고, 너무 적으면 왕복이 늘어남 */
 const BATCH_SIZE = 100

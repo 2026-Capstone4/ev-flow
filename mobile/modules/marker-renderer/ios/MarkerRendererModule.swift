@@ -81,12 +81,17 @@ public final class MarkerRendererModule: Module {
     return directory
   }
 
-  /// 글꼴을 이름으로 찾음. 앱에 글꼴이 없으면 시스템 가장 굵은 글꼴로 대신함
+  /// 글꼴을 이름으로 찾아 고정폭 숫자(tnum)를 켬. 앱에 글꼴이 없으면 시스템 가장 굵은 글꼴로 대신함
   private static func loadFont(name: String, size: Double) -> UIFont {
-    if let font = UIFont(name: name, size: size) {
-      return font
-    }
-    return UIFont.systemFont(ofSize: size, weight: .black)
+    let base = UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size, weight: .black)
+    // 숫자마다 폭이 달라 1/1과 4/4 알약 길이가 달라지지 않게, 0~9를 같은 폭 글리프로 바꿈
+    let descriptor = base.fontDescriptor.addingAttributes([
+      .featureSettings: [[
+        UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+        UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+      ]],
+    ])
+    return UIFont(descriptor: descriptor, size: size)
   }
 
   /// 숫자 0 글리프의 위 끝이 기준선에서 얼마나 위인지(pt)
