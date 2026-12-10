@@ -8,14 +8,34 @@ export const APP_STORE_ID = '6838172836'
 export const APP_STORE_URL = `https://apps.apple.com/kr/app/id${APP_STORE_ID}`
 
 /**
+ * Play Console에 등록한 Android 패키지 이름
+ * 앱이 Play에 정식 공개되기 전에는 테스터가 아닌 사람이 링크를 열면 앱을 찾지 못함
+ */
+export const PLAY_STORE_PACKAGE = 'app.evflowkr.evflow'
+
+/** 웹에서 여는 Play 스토어 앱 페이지. 안드로이드에서는 Play 스토어 앱으로 열림 */
+export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${PLAY_STORE_PACKAGE}`
+
+/** 이 기기에서 앱을 받을 곳. 링크와 버튼 문구에 쓸 스토어 이름을 함께 둠 */
+export type AppInstallTarget = {
+  url: string
+  storeName: '앱스토어' | 'Play 스토어'
+}
+
+/**
  * 앱 안내를 닫은 날짜를 기기 저장소(localStorage)에 남기는 키
  * 날짜가 오늘이면 그날은 다시 띄우지 않음
  */
 export const APP_INSTALL_DISMISSED_KEY = 'evflow:app-install-dismissed:v1'
 
-/** 아이폰(아이팟 포함)에서 연 웹인지 확인함. 앱이 iOS만 있어서 안내 카드는 아이폰에만 띄움 */
+/** 아이폰(아이팟 포함)에서 연 웹인지 확인함. iOS 앱은 아이폰 전용이라 아이패드는 넣지 않음 */
 export function isIPhone(userAgent: string = navigator.userAgent) {
   return /iPhone|iPod/.test(userAgent)
+}
+
+/** 안드로이드 휴대폰 · 태블릿에서 연 웹인지 확인함 */
+export function isAndroid(userAgent: string = navigator.userAgent) {
+  return /Android/.test(userAgent)
 }
 
 /** 오늘 날짜를 YYYY-MM-DD로 돌려줌. 기기 시간대 기준이라 자정이 지나면 다시 뜸 */
@@ -55,12 +75,16 @@ export const APP_INSTALL_CHIP_HIDDEN_AT_KEY = 'evflow:app-install-chip-hidden-at
 export const APP_INSTALL_CHIP_HIDE_MS = 24 * 60 * 60 * 1000
 
 /**
- * 이 기기에서 열 앱 설치 링크를 돌려줌. 설치할 수 있는 앱이 없으면 null
- * Android는 Play 비공개 테스트라 아직 null, 정식 출시되면 여기에 Play 링크(app.evflowkr.evflow)만 더하면 칩이 뜸
+ * 이 기기에서 앱을 받을 곳을 돌려줌. 설치할 수 있는 앱이 없는 기기(컴퓨터 · 아이패드 등)면 null
+ * 지도 홈 칩 · 첫 방문 설치 카드 · 더보기 앱 설치하기가 모두 이 값을 씀
  */
-export function getAppInstallUrl(userAgent: string = navigator.userAgent): string | null {
+export function getAppInstallTarget(
+  userAgent: string = navigator.userAgent,
+): AppInstallTarget | null {
   // 아이폰이면 App Store로 보냄
-  if (isIPhone(userAgent)) return APP_STORE_URL
+  if (isIPhone(userAgent)) return { url: APP_STORE_URL, storeName: '앱스토어' }
+  // 안드로이드면 Play 스토어로 보냄
+  if (isAndroid(userAgent)) return { url: PLAY_STORE_URL, storeName: 'Play 스토어' }
   return null
 }
 

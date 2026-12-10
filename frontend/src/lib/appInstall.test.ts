@@ -3,11 +3,13 @@ import {
   APP_INSTALL_CHIP_HIDE_MS,
   APP_STORE_URL,
   dismissAppInstallForToday,
-  getAppInstallUrl,
+  getAppInstallTarget,
   hasDismissedAppInstallToday,
   hideAppInstallChip,
+  isAndroid,
   isAppInstallChipHidden,
   isIPhone,
+  PLAY_STORE_URL,
 } from './appInstall'
 
 describe('isIPhone', () => {
@@ -39,15 +41,43 @@ describe('앱 안내 오늘 숨김', () => {
   })
 })
 
-describe('getAppInstallUrl', () => {
-  it('아이폰은 App Store 링크, 안드로이드 · 컴퓨터는 아직 없음', () => {
-    expect(getAppInstallUrl('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) NAVER')).toBe(
-      APP_STORE_URL,
+describe('isAndroid', () => {
+  it('안드로이드 Chrome · 카카오톡 브라우저 · 태블릿은 안드로이드로 봄', () => {
+    expect(isAndroid('Mozilla/5.0 (Linux; Android 14; SM-S921N) Chrome/130.0 Mobile')).toBe(true)
+    expect(
+      isAndroid('Mozilla/5.0 (Linux; Android 14; SM-S921N; wv) Chrome/130.0 KAKAOTALK/10.8.0'),
+    ).toBe(true)
+    expect(isAndroid('Mozilla/5.0 (Linux; Android 14; SM-X710N) Chrome/130.0 Safari/537.36')).toBe(
+      true,
     )
-    expect(getAppInstallUrl('Mozilla/5.0 (Linux; Android 14; SM-S921N) Chrome/130.0')).toBeNull()
-    expect(getAppInstallUrl('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/130.0')).toBe(
-      null,
+  })
+
+  it('아이폰 · 컴퓨터는 안드로이드가 아님', () => {
+    expect(isAndroid('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1')).toBe(
+      false,
     )
+    expect(isAndroid('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0')).toBe(false)
+  })
+})
+
+describe('getAppInstallTarget', () => {
+  it('아이폰은 App Store, 안드로이드는 Play 스토어로 보냄', () => {
+    expect(
+      getAppInstallTarget('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) NAVER'),
+    ).toEqual({ url: APP_STORE_URL, storeName: '앱스토어' })
+    expect(getAppInstallTarget('Mozilla/5.0 (Linux; Android 14; SM-S921N) Chrome/130.0')).toEqual({
+      url: PLAY_STORE_URL,
+      storeName: 'Play 스토어',
+    })
+  })
+
+  it('컴퓨터 · 아이패드는 받을 앱이 없음', () => {
+    expect(
+      getAppInstallTarget('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/130.0'),
+    ).toBeNull()
+    expect(
+      getAppInstallTarget('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) Safari/604.1'),
+    ).toBeNull()
   })
 })
 
