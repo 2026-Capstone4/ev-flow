@@ -1,8 +1,9 @@
 """운영자 대시보드 집계 - docs/api/admin.md 10~13번 (ADM-001 ~ 004)
 
-관측 = 수집 성공 회차(SUCCESS · PARTIAL)에 저장된 상태 로그 1행. FAILED 소급 회차의 로그는
-직전 상태를 복사한 것이라 뺌. 버스전용은 모든 집계에서 뺌 - 결측은 collection_runs의
-서비스 대상 기준 수(eligible_*)를 씀. 시간 구간은 모두 회차 시작 시각(started_at) 기준.
+관측 = 수집 성공 회차(SUCCESS · PARTIAL)에 저장된 상태 로그 1행
+FAILED 소급 회차의 로그는 직전 상태를 복사한 것이라 뺌
+버스전용은 모든 집계에서 뺌 - 결측은 collection_runs의 서비스 대상 기준 수(eligible_*)를 씀
+시간 구간은 모두 회차 시작 시각(started_at) 기준
 """
 
 import json
@@ -48,13 +49,15 @@ from app.services.status import BUS_CHARGER_TYPE, STAT_TO_STATUS
 
 logger = logging.getLogger(__name__)
 
-# collection_runs.target → (충전소, 충전기, 상태 로그) 모델. live는 마포를 뺀 서울 (2026-11-25 추가)
+# collection_runs.target → (충전소, 충전기, 상태 로그) 모델
+# live는 마포를 뺀 서울 (2026-11-25 추가)
 TARGETS = {
     "city": (CityStation, CityCharger, CityStatusLog),
     "live": (LiveStation, LiveCharger, LiveStatusLog),
     "service_area": (ServiceAreaStation, ServiceAreaCharger, ServiceAreaStatusLog),
 }
-# 요청 region → 집계 대상. seoul은 마포(city) + 나머지 서울(live) - live가 마포를 빼고 받아 겹치지 않음
+# 요청 region → 집계 대상
+# seoul은 마포(city) + 나머지 서울(live) - live가 마포를 빼고 받아 겹치지 않음
 REGION_TARGETS = {
     "all": list(TARGETS),
     "seoul": ["city", "live"],
@@ -93,29 +96,33 @@ DAY_CLOSED_AFTER = timedelta(minutes=10)  # 자정을 넘겨 커밋되는 회차
 # 끝난 날의 지역별(구 · 시도) 이용률 집계 - 해시 필드는 지역 코드 + 합계 HOUR_TOTAL_FIELD(저장 표시), 값은 "충전 중,분모"
 DISTRICT_DAY_CACHE_KEY = "admin:occ-district:v1:{target}:{day}"
 
-# 오늘(안 끝난 날)은 시간대 단위로 저장 - 끝난 시간대는 한 번만 계산하고 DB에서는 진행 중인 시간대만 읽음.
-# 요청마다 오늘치 전체를 읽으면 전국 휴게소 하루 약 60만 행이라 서버에서 3~4초 (2026-11-24).
+# 오늘(안 끝난 날)은 시간대 단위로 저장 - 끝난 시간대는 한 번만 계산하고 DB에서는 진행 중인 시간대만 읽음
+# 요청마다 오늘치 전체를 읽으면 전국 휴게소 하루 약 60만 행이라 서버에서 3~4초 (2026-11-24)
 # 시간대마다 해시 하나: 충전기별 "충전소|충전기" 필드 + 합계 HOUR_TOTAL_FIELD, 값은 "충전 중,분모"
 HOUR_CACHE_KEY = "admin:occ-hour:v1:{target}:{day}:{hour:02d}"
 HOUR_CACHE_TTL_SEC = 2 * 24 * 3600  # 오늘 · 자정 직후의 어제만 씀
 # 합계 필드 - 관측이 없는 시간대도 이 필드가 남아 저장했다는 표시가 됨 (빈 해시는 Redis에 남지 않음)
 HOUR_TOTAL_FIELD = "_"
 # 오늘 끝난 시간대(0시 ~ upto-1시)의 충전기별 합 - 충전기 목록이 시간대 해시 23개(서울 · 휴게소 27만 값)를
-# 요청마다 읽어 더하면 서버에서 2초 넘게 걸림 (2026-11-25). 필드 · 값은 시간대 해시와 같음.
+# 요청마다 읽어 더하면 서버에서 2초 넘게 걸림 (2026-11-25)
+# 필드 · 값은 시간대 해시와 같음
 # 시간대가 끝날 때마다 새 키가 생기므로 다음 시간대까지만 남김
 CHARGER_SUM_CACHE_KEY = "admin:occ-charger-sum:v1:{target}:{day}:{upto:02d}"
 CHARGER_SUM_CACHE_TTL_SEC = 2 * 3600
 # 아직 저장하지 않은 시간대(from_hour시 ~ 지금)의 충전기별 시간대 집계 - 수집 회차가 끝나야 바뀌므로 대상의
-# 마지막으로 끝난 회차로 키를 만들어 이용률(일 · 주) · 충전기 목록이 함께 씀. 화면이 세 요청을 동시에 보내
-# 같은 집계를 각각 세면 서버에서 1.3초 (2026-11-26). 값은 JSON {시: {charger_field: [충전 중, 분모]}}.
-# collector가 회차를 끝낸 뒤 미리 채움 (warm_open_hours). 다음 회차(5분) 뒤엔 새 키를 쓰므로 짧게 남김
+# 마지막으로 끝난 회차로 키를 만들어 이용률(일 · 주) · 충전기 목록이 함께 씀
+# 화면이 세 요청을 동시에 보내 같은 집계를 각각 세면 서버에서 1.3초 (2026-11-26)
+# 값은 JSON {시: {charger_field: [충전 중, 분모]}}
+# collector가 회차를 끝낸 뒤 미리 채움 (warm_open_hours)
+# 다음 회차(5분) 뒤엔 새 키를 쓰므로 짧게 남김
 OPEN_CACHE_KEY = "admin:occ-open:v1:{target}:{day}:{from_hour:02d}:{run_id}"
 OPEN_CACHE_TTL_SEC = 15 * 60
 _redis = redis.Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
 
 
 def targets_of(region: str, district: str | None = None) -> list[str]:
-    """집계 대상. 구를 고르면 그 구가 있는 대상 하나 (마포구는 city, 나머지는 live), 시도를 고르면 휴게소"""
+    """집계 대상
+    구를 고르면 그 구가 있는 대상 하나 (마포구는 city, 나머지는 live), 시도를 고르면 휴게소"""
     if district is None:
         return REGION_TARGETS[region]
     # 시도는 휴게소 안에서만 고름
@@ -129,7 +136,8 @@ def targets_of(region: str, district: str | None = None) -> list[str]:
 
 
 def station_districts(db: Session, target: str) -> dict[str, str]:
-    """충전소 → 지역 코드. 도심(city · live)은 구 코드 - gugun은 주소 두 번째 단어라 표에 없으면 빠짐.
+    """충전소 → 지역 코드
+    도심(city · live)은 구 코드 - gugun은 주소 두 번째 단어라 표에 없으면 빠짐
     휴게소는 시도 코드(zcode) - 표에 없는 코드는 빠짐"""
     if target not in DISTRICT_TARGETS:
         return {}
@@ -180,7 +188,8 @@ def ratio(part: int, whole: int) -> float | None:
 
 def log_counts(db: Session, target: str, start: datetime, end: datetime, group: str) -> dict:
     """[start, end)에 시작한 성공 회차의 상태 로그(버스전용 제외)를 group별로 셈 -
-    (충전 중 수, 이용률 분모). group: date(KST 날짜) · date_station((KST 날짜, 충전소)) ·
+    (충전 중 수, 이용률 분모)
+    group: date(KST 날짜) · date_station((KST 날짜, 충전소)) ·
     hour_charger((KST 시 0~23, 충전소, 충전기))"""
     _, charger, log = TARGETS[target]
     kst = func.timezone(KST_ZONE, CollectionRun.started_at)
@@ -190,7 +199,8 @@ def log_counts(db: Session, target: str, start: datetime, end: datetime, group: 
         "hour_charger": [cast(extract("hour", kst), Integer), log.station_id, log.charger_id],
     }[group]
     # 버스전용은 충전기 표와 조인하지 않고 NOT IN으로 뺌 - 조인하면 플래너가 충전기마다 lookup 인덱스로
-    # 흩어 읽음(서버 2026-11-24 오늘 56.5만 행에 6.8초). 조인이 없어야 collected_at 인덱스로 오늘 구간만 이어 읽음
+    # 흩어 읽음(서버 2026-11-24 오늘 56.5만 행에 6.8초)
+    # 조인이 없어야 collected_at 인덱스로 오늘 구간만 이어 읽음
     bus = select(charger.station_id, charger.charger_id).where(
         charger.charger_type == BUS_CHARGER_TYPE
     )
@@ -226,10 +236,10 @@ def hourly_log_counts(
     by_charger: bool = False,
     before_hour: int = 24,
 ) -> dict[int, dict[str, tuple[int, int]]]:
-    """day(KST)에서 now 전에 시작한 시간대(before_hour시 전까지)별 log_counts - {시: {필드: (충전 중, 분모)}}.
-    필드는 합계 HOUR_TOTAL_FIELD와 충전기별 charger_field. by_charger가 아니면 Redis에서 합계만 읽음
-    (DB에서 센 시간대는 충전기별 필드도 들어 있음). 끝난 시간대는 Redis에 저장해 두고 씀 -
-    Redis 장애면 DB에서 바로 셈"""
+    """day(KST)에서 now 전에 시작한 시간대(before_hour시 전까지)별 log_counts - {시: {필드: (충전 중, 분모)}}
+    필드는 합계 HOUR_TOTAL_FIELD와 충전기별 charger_field
+    by_charger가 아니면 Redis에서 합계만 읽음 (DB에서 센 시간대는 충전기별 필드도 들어 있음)
+    끝난 시간대는 Redis에 저장해 두고 씀 - Redis 장애면 DB에서 바로 셈"""
     hours = [h for h in range(before_hour) if hour_start(day, h) < now]
     keys = {h: HOUR_CACHE_KEY.format(target=target, day=day.isoformat(), hour=h) for h in hours}
     counts: dict[int, dict[str, tuple[int, int]]] = {}
@@ -254,7 +264,8 @@ def hourly_log_counts(
     missing = [h for h in hours if h not in counts]
     if not missing:
         return counts
-    # 빠진 시간대의 처음 ~ 끝을 한 번에 셈. 끝난 시간대는 한 번에 함께 저장하므로 보통은 끝쪽 한두 시간만 빠짐.
+    # 빠진 시간대의 처음 ~ 끝을 한 번에 셈
+    # 끝난 시간대는 한 번에 함께 저장하므로 보통은 끝쪽 한두 시간만 빠짐
     # 지금까지 세는 경우(진행 중인 시간대 포함)는 회차 단위 저장값을 씀
     end = min(hour_start(day, missing[-1]) + timedelta(hours=1), now)
     if end == now:
@@ -299,7 +310,7 @@ def closed_hours(day: date, now: datetime) -> int:
 def closed_charger_sums(
     db: Session, target: str, day: date, now: datetime
 ) -> tuple[int, dict[str, tuple[int, int]]]:
-    """day에서 끝난 시간대의 충전기별 합 - (끝난 시간대 수 upto, {필드: (충전 중, 분모)}).
+    """day에서 끝난 시간대의 충전기별 합 - (끝난 시간대 수 upto, {필드: (충전 중, 분모)})
     한 번 더한 값은 CHARGER_SUM_CACHE_KEY에 저장해 시간대가 끝날 때까지 그대로 씀"""
     upto = closed_hours(day, now)
     if not upto:
@@ -366,7 +377,7 @@ def last_finished_run_id(db: Session, target: str, now: datetime) -> int | None:
 def open_hour_counts(
     db: Session, target: str, day: date, from_hour: int, now: datetime
 ) -> dict[int, dict[str, tuple[int, int]]]:
-    """day의 from_hour시 ~ now에 시작한 회차의 시간대별 충전기 집계 {시: {charger_field: (충전 중, 분모)}}.
+    """day의 from_hour시 ~ now에 시작한 회차의 시간대별 충전기 집계 {시: {charger_field: (충전 중, 분모)}}
     마지막으로 끝난 회차가 같으면 OPEN_CACHE_KEY에 저장한 값을 씀 - Redis 장애면 DB에서 바로 셈"""
     run_id = last_finished_run_id(db, target, now)
     key = None
@@ -405,8 +416,10 @@ def warm_open_hours(db: Session, target: str, now: datetime | None = None) -> No
 
 
 def daily_log_counts(db: Session, target: str, days: list[date], now: datetime) -> dict:
-    """날짜별 log_counts. days는 오름차순. 끝난 날은 Redis에 저장해 두고 씀 -
-    Redis 장애면 DB에서 바로 셈. 안 끝난 날(오늘 · 자정 직후의 어제)은 시간대별 합계를 더함"""
+    """날짜별 log_counts
+    days는 오름차순
+    끝난 날은 Redis에 저장해 두고 씀 - Redis 장애면 DB에서 바로 셈
+    안 끝난 날(오늘 · 자정 직후의 어제)은 시간대별 합계를 더함"""
     keys = [DAY_CACHE_KEY.format(target=target, day=d.isoformat()) for d in days]
     counts: dict[date, tuple[int, int]] = {}
     try:
@@ -445,8 +458,8 @@ def daily_log_counts(db: Session, target: str, days: list[date], now: datetime) 
 def daily_district_counts(
     db: Session, target: str, days: list[date], now: datetime
 ) -> dict[date, dict[str, tuple[int, int]]]:
-    """날짜별 구별 집계 {날짜: {구 코드: (충전 중, 분모)}} - daily_log_counts와 같은 규칙.
-    끝난 날은 충전소별로 세어 구로 묶은 뒤 Redis 해시에 저장, 안 끝난 날은 시간대별 충전기 값을 구로 묶음.
+    """날짜별 구별 집계 {날짜: {구 코드: (충전 중, 분모)}} - daily_log_counts와 같은 규칙
+    끝난 날은 충전소별로 세어 구로 묶은 뒤 Redis 해시에 저장, 안 끝난 날은 시간대별 충전기 값을 구로 묶음
     구로 바로 묶지 않는 이유: 충전소 표와 조인하면 휴게소 때처럼 흩어 읽음 (log_counts 주석)"""
     keys = [DISTRICT_DAY_CACHE_KEY.format(target=target, day=d.isoformat()) for d in days]
     counts: dict[date, dict[str, tuple[int, int]]] = {}
@@ -505,14 +518,15 @@ def warm_charger_sums(db: Session, target: str, days: list[date], now: datetime)
 
 
 def warm_cache(db: Session, now: datetime | None = None) -> None:
-    """이용률 집계를 화면 요청 전에 Redis에 채움 - collector가 매시 끝난 시간대 뒤에 부름.
-    끝난 날(4주)과 오늘의 끝난 시간대가 저장돼 화면을 처음 연 사람도 진행 중인 시간대만 기다림.
+    """이용률 집계를 화면 요청 전에 Redis에 채움 - collector가 매시 끝난 시간대 뒤에 부름
+    끝난 날(4주)과 오늘의 끝난 시간대가 저장돼 화면을 처음 연 사람도 진행 중인 시간대만 기다림
     대상 하나가 실패해도 나머지는 채움"""
     now = now or datetime.now(UTC)
     today = kst_today(now)
     days = [today - timedelta(days=i) for i in range(UTILIZATION_DAYS - 1, -1, -1)]
     for target in TARGETS:
-        # 오늘은 안 끝난 날이라 hourly_log_counts로 시간대별 저장까지 함. 서울 · 휴게소는 지역별 날짜 집계도 채움.
+        # 오늘은 안 끝난 날이라 hourly_log_counts로 시간대별 저장까지 함
+        # 서울 · 휴게소는 지역별 날짜 집계도 채움
         # 충전기 목록의 오늘 합은 시간대별 저장 뒤에 더함
         jobs = [daily_log_counts]
         if target in DISTRICT_TARGETS:

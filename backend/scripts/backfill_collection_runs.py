@@ -14,17 +14,19 @@ from sqlalchemy import text
 from app.collector.scheduler import JOBS
 from scripts.restore_pre_switch import SWITCH_AT, get_engine
 
-# collection_runs 도입 이전 상태 로그에 수집 실행 이력을 소급해 만듦 - 1회성.
-# 이전 collector는 getChargerStatus 호출이 실패해도 직전 상태를 새 collected_at으로 저장해 실패 회차가 '상태 유지'로 남아 있음.
-# 한 회차(지역별)의 행은 collected_at이 모두 같아서 그 값으로 묶어 run을 만들고 collection_run_id를 채움.
+# collection_runs 도입 이전 상태 로그에 수집 실행 이력을 소급해 만듦 - 1회성
+# 이전 collector는 getChargerStatus 호출이 실패해도 직전 상태를 새 collected_at으로 저장해 실패 회차가 '상태 유지'로 남아 있음
+# 한 회차(지역별)의 행은 collected_at이 모두 같아서 그 값으로 묶어 run을 만들고 collection_run_id를 채움
 # 전환 이후 회차 중 직전 회차보다 max(stat_upd_dt)가 늘지 않은 회차는 Status 호출 실패로 추정해 FAILED로 둠 -
-# 일부 운영사가 statUpdDt를 하트비트로 갱신해 정상 회차는 거의 항상 늘어남(회차당 갱신 충전기 중앙값 11기, 2026-10-24까지 실측).
-# 전환 이전은 원천이 Info 30분 배치라 정체가 정상이므로 추정하지 않고 전부 SUCCESS로 둠.
-# 추정 FAILED는 실시간 FAILED처럼 matched_count = 0 - 행은 지우지 않고 run에 연결해 이어 쓴 값임을 알 수 있게 함.
+# 일부 운영사가 statUpdDt를 하트비트로 갱신해 정상 회차는 거의 항상 늘어남(회차당 갱신 충전기 중앙값 11기, 2026-10-24까지 실측)
+# 전환 이전은 원천이 Info 30분 배치라 정체가 정상이므로 추정하지 않고 전부 SUCCESS로 둠
+# 추정 FAILED는 실시간 FAILED처럼 matched_count = 0 - 행은 지우지 않고 run에 연결해 이어 쓴 값임을 알 수 있게 함
 #
 #   check:    추정 결과만 요약 (쓰기 없음)
 #   validate: 서버 collector 로그의 Status 실패 기록과 추정을 비교 - 새 collector 배포 전 로그로 실행
-#   apply:    run 생성 + collection_run_id 채움. --commit이 없으면 check와 같음. 끊겨도 다시 실행하면 이어서 함
+#   apply:    run 생성 + collection_run_id 채움
+#             --commit이 없으면 check와 같음
+#             끊겨도 다시 실행하면 이어서 함
 TARGETS = {
     log.__tablename__.removesuffix("_status_log"): (",".join(z), log.__tablename__)
     for z, _, log in JOBS

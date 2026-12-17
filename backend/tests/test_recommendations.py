@@ -89,7 +89,8 @@ def test_now_eligible_needs_available_and_respects_exclude_high():
 
 
 def test_now_score_travel_and_current_occupancy():
-    # 운영 중 2대 중 1대 사용 가능 - 점유율 0.5. 점검 중(unknown 등)은 분모에서 뺌
+    # 운영 중 2대 중 1대 사용 가능 - 점유율 0.5
+    # 점검 중(unknown 등)은 분모에서 뺌
     half = station("A", chargers=[charger(), charger("charging", cid="02")])
     assert rec.now_score(half, travel(6)) == pytest.approx(6 / 30 + 0.5)
     mixed = station("B", chargers=[charger(), charger("unknown", cid="02")])
@@ -111,7 +112,8 @@ def test_rank_now_orders_by_score_then_travel():
 
 
 def test_get_recommendations_outside_mapo_uses_now(monkeypatch):
-    # 마포구 밖 - AI 채점 · 예측 없이 현재 상태만. 15 · 30분 탭은 빈 배열
+    # 마포구 밖 - AI 채점 · 예측 없이 현재 상태만
+    # 15 · 30분 탭은 빈 배열
     mapo_s = station("MAPO1", lat=GANGNAM[0] + 0.02, congestion="medium")
     seoul_s = station("SEOUL1", lat=GANGNAM[0] + 0.001)
     full = station("FULL", lat=GANGNAM[0], chargers=[charger("charging")])
@@ -513,7 +515,8 @@ def forecast_rows(scorer, sid, occupancy, ref, valid_minutes=20):
 
 
 def run_ai(scorer, rows, cases, filters=ALL):
-    """cases: 충전소 → (이동 Travel, 관측 시각). 탭 이름 → 적격 충전소 [(id, 근거)] (sort_key 순)"""
+    """cases: 충전소 → (이동 Travel, 관측 시각)
+    탭 이름 → 적격 충전소 [(id, 근거)] (sort_key 순)"""
     members = scorer.station_members()
     inputs = []
     for sid, (t, observed) in cases.items():

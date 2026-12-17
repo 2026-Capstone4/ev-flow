@@ -1,6 +1,7 @@
 """길찾기 (POST /routes, UC-U07) - 목적지 좌표를 stationId로 찾아 Directions 경로를 돌려줌
 
-목적지는 마포 · 서울 충전소 모두. 상태 데이터를 쓰지 않아 updatedAt · dataQuality가 없음
+목적지는 마포 · 서울 충전소 모두
+상태 데이터를 쓰지 않아 updatedAt · dataQuality가 없음
 """
 
 from sqlalchemy.orm import Session

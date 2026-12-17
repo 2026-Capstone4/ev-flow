@@ -1,6 +1,7 @@
 """충전소 예측 조회 - Redis pred:v2(모델) → baseline:v1(요일 · 시간대 기준선) → null 순 (docs/prediction.md, AI-07)
 
-api는 Redis만 읽음. Redis 장애는 예측을 비우는 데서 끝내고 조회 API 자체는 실패시키지 않음
+api는 Redis만 읽음
+Redis 장애는 예측을 비우는 데서 끝내고 조회 API 자체는 실패시키지 않음
 """
 
 import json
@@ -22,13 +23,15 @@ BASELINE_KEY = "baseline:v1"
 HORIZONS = (15, 30)
 BASELINE_CACHE_SEC = 600  # 기준선은 하루 한 번 바뀜 - 요청마다 읽지 않게 워커 메모리에 둠
 
-# 연결은 첫 명령 때 맺음. 타임아웃을 짧게 - Redis가 죽어도 조회 API가 오래 붙잡히지 않게 함
+# 연결은 첫 명령 때 맺음
+# 타임아웃을 짧게 - Redis가 죽어도 조회 API가 오래 붙잡히지 않게 함
 _redis = redis.Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
 _baseline_cache: tuple[float, dict] | None = None  # (읽은 시각 monotonic, 충전소별 168칸)
 
 
 def baseline_slot(at: datetime) -> int:
-    """기준선 칸 번호 - KST 요일(월=0) × 24 + 시. collector 계산과 api 조회가 같은 함수를 씀"""
+    """기준선 칸 번호 - KST 요일(월=0) × 24 + 시
+    collector 계산과 api 조회가 같은 함수를 씀"""
     local = at.astimezone(KST)
     return local.weekday() * 24 + local.hour
 
@@ -39,7 +42,8 @@ def _get_json(key: str):
 
 
 def load_model_predictions() -> dict | None:
-    """pred:v2 값 전체(stations · model_version 등). 키가 없거나(만료 · ml 미준비) 읽지 못하면 None"""
+    """pred:v2 값 전체(stations · model_version 등)
+    키가 없거나(만료 · ml 미준비) 읽지 못하면 None"""
     try:
         value = _get_json(PRED_KEY)
     except Exception:
@@ -49,7 +53,8 @@ def load_model_predictions() -> dict | None:
 
 
 def load_raw_predictions() -> dict | None:
-    """pred:raw:v1 - 추천의 AI 채점용 ml 응답 원본 (collector가 pred:v2와 같이 씀). 없거나 읽지 못하면 None"""
+    """pred:raw:v1 - 추천의 AI 채점용 ml 응답 원본 (collector가 pred:v2와 같이 씀)
+    없거나 읽지 못하면 None"""
     try:
         value = _get_json(RAW_KEY)
     except Exception:
@@ -76,7 +81,8 @@ def load_baseline() -> dict | None:
 
 
 def round_wait(minutes: float | None) -> int | None:
-    # collector 검증으로 0 이상 또는 null만 들어옴. round()는 2.5 → 2(은행원 반올림)라 쓰지 않음
+    # collector 검증으로 0 이상 또는 null만 들어옴
+    # round()는 2.5 → 2(은행원 반올림)라 쓰지 않음
     return None if minutes is None else int(minutes + 0.5)
 
 

@@ -1,6 +1,6 @@
 """도심 회차 커밋 직후 체크포인트 producer에 갱신 · 게시를 맡김 (docs/prediction.md)
 
-producer가 이 회차까지의 이력 요약을 ml_checkpoint에 게시해야 ml이 대기시간을 계산할 수 있음.
+producer가 이 회차까지의 이력 요약을 ml_checkpoint에 게시해야 ml이 대기시간을 계산할 수 있음
 실패는 여기서 모두 삼킴 - 이미 커밋한 수집 결과와 뒤이은 예측 갱신을 막지 않음
 """
 
@@ -14,13 +14,14 @@ from app.db.models import CollectionRun
 
 logger = logging.getLogger(__name__)
 
-TIMEOUT_SEC = 60  # 증분 실측 약 2초. producer는 100초에 하위 프로세스를 끊음
+TIMEOUT_SEC = 60  # 증분 실측 약 2초, producer는 100초에 하위 프로세스를 끊음
 BUSY_RETRIES = 2  # 409(다른 작업 중)일 때만 같은 회차를 다시 보냄 - 단일 스레드라 거의 안 생김
 BUSY_WAIT_SEC = 5
 
 
 def publish_checkpoint(run: CollectionRun) -> bool:
-    """이 회차의 체크포인트가 게시됐으면(새로 게시 또는 이미 같은 내용) True. 예외를 밖으로 내지 않음"""
+    """이 회차의 체크포인트가 게시됐으면(새로 게시 또는 이미 같은 내용) True
+    예외를 밖으로 내지 않음"""
     if not settings.producer_url:
         return False
     # 저장한 관측이 없는 회차는 producer가 근거로 쓸 수 없음 (FAILED는 애초에 여기 오지 않음)

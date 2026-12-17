@@ -11,18 +11,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.db.models import ServiceAreaStation
 from app.db.session import SessionLocal
 
-# 휴게소 충전소(statId)에 노선 · 방향 · 길 순서를 붙여 CSV로 저장함 (로컬 전용, 외부 API 호출 없음).
+# 휴게소 충전소(statId)에 노선 · 방향 · 길 순서를 붙여 CSV로 저장함 (로컬 전용, 외부 API 호출 없음)
 # 입력: DB service_area_stations(import_rest_areas.py로 채운 것) + 공공데이터포털 전국휴게소정보표준데이터 CSV
 #   (https://www.data.go.kr/data/15025446/standard.do 에서 CSV 내려받기 - 한국도로공사 휴게소 215곳)
-# 표준데이터엔 민자 노선 휴게소가 없어 그쪽은 노선을 비워 둠 - 화면에서는 실시간 상태만 보여 줌('노선 미확인').
+# 표준데이터엔 민자 노선 휴게소가 없어 그쪽은 노선을 비워 둠 - 화면에서는 실시간 상태만 보여 줌('노선 미확인')
 # 상행 · 하행은 출처마다 반대인 곳이 많아(11/23 실측 49곳) 쓰지 않고, 이름 괄호의 목적지 도시로 방향을 정함
 OUT_PATH = Path(__file__).resolve().parent.parent / "data" / "rest_area_routes.csv"
 NEAR_M = 1500  # 충전기 좌표와 휴게소 좌표가 이 안이면 후보
 # 괄호 안이지만 방향이 아닌 말 - '천안호두휴게소(부산방향)(급)' · '(고속도로)통도사휴게소 부산방향'
 NOT_DIRECTION = {"급", "고속도로", "국도부", "5번국도", "외측"}
-# 같은 방향을 충전 사업자와 표준데이터(도로공사)가 다른 도시로 부름 - 충전기 이름 도시 → 표준데이터 도시.
-# 도로공사는 노선 끝(중부선은 남이분기점), 사업자는 최종 목적지(통영)를 씀. 이름의 도시가 그대로 맞지 않을 때만 씀 -
-# 하남 · 울산 · 논산 · 통영 · 전주는 다른 노선의 끝 도시이기도 해서 먼저 그대로 맞춰 봄
+# 같은 방향을 충전 사업자와 표준데이터(도로공사)가 다른 도시로 부름 - 충전기 이름 도시 → 표준데이터 도시
+# 도로공사는 노선 끝(중부선은 남이분기점), 사업자는 최종 목적지(통영)를 씀
+# 이름의 도시가 그대로 맞지 않을 때만 씀 - 하남 · 울산 · 논산 · 통영 · 전주는 다른 노선의 끝 도시이기도 해서 먼저 그대로 맞춰 봄
 DIRECTION_ALIASES = {
     "통영": "남이",  # 중부선 오창 · 음성
     "울산": "부산",  # 외동
@@ -202,7 +202,7 @@ def build(standard_path: Path, out_path: Path):
         area, how = match_station(s, standard)
         rows.append({"station": s, "area": area, "match": how})
 
-    # 노선마다 남북 · 동서 중 길게 뻗은 축으로 휴게소 순서를 매김 (km 단위로 비교).
+    # 노선마다 남북 · 동서 중 길게 뻗은 축으로 휴게소 순서를 매김 (km 단위로 비교)
     # 좌표는 표준데이터 휴게소 것 - 충전기 좌표는 틀린 곳이 있음(강천산)
     by_route = defaultdict(list)
     for r in rows:

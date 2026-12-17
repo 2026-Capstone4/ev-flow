@@ -39,8 +39,8 @@ def duplicate_registrations(
     twins: list[ServiceAreaStation],
     states: dict[str, list[ChargerState]],
 ) -> set[str]:
-    """현대엔지니어링(HY)이 현대자동차(HD) 충전기를 한 번 더 등록한 statId.
-    E-pit 19곳은 같은 좌표에 충전기 수 · 용량이 HD 짝과 똑같고 상태가 늘 확인 불가(stat 9)라 빼야 함 - 실제 상태는 HD로 들어옴.
+    """현대엔지니어링(HY)이 현대자동차(HD) 충전기를 한 번 더 등록한 statId
+    E-pit 19곳은 같은 좌표에 충전기 수 · 용량이 HD 짝과 똑같고 상태가 늘 확인 불가(stat 9)라 빼야 함 - 실제 상태는 HD로 들어옴
     짝이 없는 HY(양평 용문 HY000160)는 상태가 정상으로 들어오므로 남김"""
 
     def capacities(station_id: str) -> list[int | float]:
@@ -92,7 +92,8 @@ def get_service_areas(db: Session) -> ServiceAreasResponse:
     now = datetime.now(UTC)
     states = load_charger_states(db, ServiceAreaCharger, ServiceAreaStatusLog, run, now)
     # direction이 있는 휴게소(천안 대조군)만 - 이미 배포한 앱은 up · down을 서울 · 부산 방향으로만 보여 주고
-    # 화면 문구도 '천안 구간'이라, 전국 휴게소를 섞으면 안 됨. direction이 빈 행은 아래 DIRECTIONS 변환도 실패함
+    # 화면 문구도 '천안 구간'이라, 전국 휴게소를 섞으면 안 됨
+    # direction이 빈 행은 아래 DIRECTIONS 변환도 실패함
     stations = db.scalars(
         select(ServiceAreaStation).where(
             ServiceAreaStation.station_id.in_(list(states)),
@@ -189,7 +190,7 @@ NAME_SUFFIX = re.compile(r"\s*(?:E-pit|\(급\)|전기차충전소)\s*$")
 
 
 def display_name(s: ServiceAreaStation) -> str:
-    """화면 이름 - 노선이 붙은 곳은 표준데이터 휴게소명 '음성(남이)' → '음성휴게소 (남이 방향)', 양방향 '덕평' → '덕평휴게소'.
+    """화면 이름 - 노선이 붙은 곳은 표준데이터 휴게소명 '음성(남이)' → '음성휴게소 (남이 방향)', 양방향 '덕평' → '덕평휴게소'
     못 붙인 곳은 충전소 이름에서 밑줄을 정리하고 앞뒤 사업자 표기만 지움 '워터 평택호휴게소 평택방향' → '평택호휴게소 평택방향'"""
     if s.rest_area:
         m = re.fullmatch(r"(.+?)\((.+)\)", s.rest_area)
@@ -204,7 +205,7 @@ def display_name(s: ServiceAreaStation) -> str:
 
 
 def short_name(s: ServiceAreaStation) -> str:
-    """방향을 뺀 화면 이름 - 노선 화면처럼 방향이 탭으로 정해진 곳에서 씀 '공주(대전)' → '공주휴게소'.
+    """방향을 뺀 화면 이름 - 노선 화면처럼 방향이 탭으로 정해진 곳에서 씀 '공주(대전)' → '공주휴게소'
     노선을 못 붙인 곳은 방향 표기가 제각각이라 display_name과 같음"""
     if s.rest_area:
         return re.sub(r"\(.+\)$", "", s.rest_area) + "휴게소"

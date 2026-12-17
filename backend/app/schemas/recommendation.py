@@ -5,7 +5,8 @@ from pydantic import Field
 from app.schemas.base import CamelModel, KstDatetime
 from app.schemas.common import ConnectorType, ResponseDataQuality
 
-# 추천 탭 (REC-006) - 0은 지금 출발, 15 · 30은 h분 후 도착. 순위는 AI 추천 모듈 채점 그대로 (2026-11-22)
+# 추천 탭 (REC-006) - 0은 지금 출발, 15 · 30은 h분 후 도착
+# 순위는 AI 추천 모듈 채점 그대로 (2026-11-22)
 RecommendHorizon = Literal[0, 15, 30]
 
 
@@ -18,7 +19,8 @@ class RecommendationFilters(CamelModel):
 
 
 class RecommendationRequest(CamelModel):
-    # 한국 범위 밖이면 422 VALIDATION_ERROR (길찾기와 같음). 마포구 밖은 지금 출발만 현재 상태로 추천 (임시)
+    # 한국 범위 밖이면 422 VALIDATION_ERROR (길찾기와 같음)
+    # 마포구 밖은 지금 출발만 현재 상태로 추천 (임시)
     lat: float = Field(ge=33, le=39)
     lng: float = Field(ge=124, le=132)
     filters: RecommendationFilters = RecommendationFilters()
@@ -40,7 +42,8 @@ class Recommendation(CamelModel):
     basis: Literal["forecast", "recent_observation"]
     # forecast는 AI가 고른 예측 시점의 혼잡도, recent_observation은 현재 혼잡도 (확인 비율이 모자라면 null)
     congestion: Literal["low", "medium", "high"] | None
-    # forecast일 때만 값. 대기 표시를 끈 동안(SHOW_WAIT_PREDICTION)은 null
+    # forecast일 때만 값
+    # 대기 표시를 끈 동안(SHOW_WAIT_PREDICTION)은 null
     wait_time_p50_minutes: int | None
     wait_time_p90_minutes: int | None
     source: Literal["model"] | None  # forecast면 model, recent_observation이면 null
@@ -52,7 +55,8 @@ class Recommendation(CamelModel):
 
 class HorizonRecommendations(CamelModel):
     horizon_minutes: RecommendHorizon
-    # 최대 3개, 후보가 모자라면 짧거나 빈 배열. 마포구 밖 출발이면 15 · 30은 늘 빈 배열
+    # 최대 3개, 후보가 모자라면 짧거나 빈 배열
+    # 마포구 밖 출발이면 15 · 30은 늘 빈 배열
     recommendations: list[Recommendation]
 
 

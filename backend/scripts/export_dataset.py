@@ -11,7 +11,7 @@ from scripts.restore_pre_switch import SWITCH_AT, get_engine
 
 # AI 팀 전달용 데이터 추출 - 테이블별 CSV(상태 기록은 gzip)로 저장함 (AI-05)
 # 도심은 예측·추천 대상만(버스 전용 chgerType 11 제외), 휴게소는 대조군(천안 9 statId)만 내보냄 -
-# 휴게소 수집을 전국으로 넓혀도(11/23) 전달하는 데이터셋 범위는 그대로 둠.
+# 휴게소 수집을 전국으로 넓혀도(11/23) 전달하는 데이터셋 범위는 그대로 둠
 # 원래 컬럼에 is_restored·is_failed_cycle(상태 기록)·data_flag(충전기)만 추가 - 컬럼 설명은 docs/database.md
 # 시각은 모두 UTC(+00) - 피처 생성 시 KST로 변환 (BE-09)
 BUS_ONLY_TYPE = "11"

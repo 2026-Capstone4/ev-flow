@@ -30,22 +30,22 @@ logging.basicConfig(level=logging.INFO)
 # httpx가 INFO에서 요청 URL 전체를 찍어 serviceKey가 평문 노출됨 - 경고 이상만 남김
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-# 5분마다 getChargerStatus(최근 변화분)로 상태를 갱신하고, 30분마다 getChargerInfo(전체 스냅샷)로 놓친 변화를 보정함.
+# 5분마다 getChargerStatus(최근 변화분)로 상태를 갱신하고, 30분마다 getChargerInfo(전체 스냅샷)로 놓친 변화를 보정함
 # getChargerInfo 상태값은 원천이 약 30분 배치라 그것만 5분마다 부르면 같은 값이 6번 반복 저장됨 (2026-10-02 실측)
 PAGE_SIZE = 9999  # 기본 페이지 크기 - 잡마다 page_size로 바꿀 수 있음
 CYCLE_MIN = 5
 STATUS_PERIOD_MIN = (
     10  # 수집 주기의 2배 - 한 회차가 실패해도 다음 회차가 그 구간을 덮음 (API 최대 10)
 )
-INFO_EVERY_CYCLES = 6  # 5분 × 6 = 30분. 원천이 30분 배치라 더 자주 불러도 새 값이 없음
+INFO_EVERY_CYCLES = 6  # 5분 × 6 = 30분, 원천이 30분 배치라 더 자주 불러도 새 값이 없음
 
-# (조회 지역, 충전기 모델, 로그 모델, 옵션) - 마포구는 예측·추천 대상, 휴게소는 화면 표시용(천안 9 statId는 대조군), 서울은 화면 표시용이라 테이블이 분리돼 있음.
+# (조회 지역, 충전기 모델, 로그 모델, 옵션) - 마포구는 예측·추천 대상, 휴게소는 화면 표시용(천안 9 statId는 대조군), 서울은 화면 표시용이라 테이블이 분리돼 있음
 # 지역마다 잡 하나 - Status 호출이 실패하면 그 잡의 회차 전체를 결측으로 기록함
-# 하루 호출 수 = 마포 336건 + 휴게소 Status 288 · Info 3콜×48 = 432건 + 서울 Status 288 · Info 약 8콜×48 ≈ 672건 - 운영계정 한도는 기능별 100,000건.
+# 하루 호출 수 = 마포 336건 + 휴게소 Status 288 · Info 3콜×48 = 432건 + 서울 Status 288 · Info 약 8콜×48 ≈ 672건 - 운영계정 한도는 기능별 100,000건
 # 마포는 서울 Status(zcode=11)로 함께 받을 수 있지만 따로 부름 - 회차 기록 · 학습 데이터 형식을 흔들지 않기 위함
 JOBS = [
     ({"zscode": "11440"}, CityCharger, CityStatusLog, {}),  # 마포구 급속 (버스전용 제외)
-    # 전국 고속도로 휴게소 - 지역 코드 대신 kind=C0(휴게시설 전체)로 받아 service_area_chargers에 있는 대상만 반영.
+    # 전국 고속도로 휴게소 - 지역 코드 대신 kind=C0(휴게시설 전체)로 받아 service_area_chargers에 있는 대상만 반영
     # Info를 9,999건 한 번에 받으면 504가 나서(11/23 실측) 1,000건씩 약 3페이지 · 페이지당 재시도 2회 · 3분 상한
     (
         {"kind": "C0"},
@@ -53,7 +53,8 @@ JOBS = [
         ServiceAreaStatusLog,
         {"page_size": 1000, "info_retries": 2, "info_deadline_sec": 180},
     ),
-    # 서울(마포 · 버스형 제외) - 서울 전체를 받아 live_chargers에 있는 대상만 반영. 화면 표시용, 예측 안 함.
+    # 서울(마포 · 버스형 제외) - 서울 전체를 받아 live_chargers에 있는 대상만 반영
+    # 화면 표시용, 예측 안 함
     # Info가 약 8페이지라 페이지당 재시도 2회(콜당 타임아웃 약 16%, 11/15 실측) · 전체 3분 상한 - Status와 합쳐 5분 안에 끝남
     ({"zcode": "11"}, LiveCharger, LiveStatusLog, {"info_retries": 2, "info_deadline_sec": 180}),
 ]
@@ -69,8 +70,9 @@ def parse_dt(value: str | None) -> datetime | None:
 
 
 def collection_targets(chargers) -> set[tuple[str, str]]:
-    # 버스전용(chgerType 11)은 수집하지 않음 (2026-11-16 - 10/25 "수집은 유지" 결정을 바꿈).
-    # 충전기 행 · 지난 로그는 AI 이력 · FK 때문에 남김. 조회 API 조건(charger_type <> '11')과 같게 타입 없는 충전기도 뺌
+    # 버스전용(chgerType 11)은 수집하지 않음 (2026-11-16 - 10/25 "수집은 유지" 결정을 바꿈)
+    # 충전기 행 · 지난 로그는 AI 이력 · FK 때문에 남김
+    # 조회 API 조건(charger_type <> '11')과 같게 타입 없는 충전기도 뺌
     return {
         (c.station_id, c.charger_id)
         for c in chargers
@@ -120,8 +122,8 @@ class RegionCollector:
         )
 
     def load_last_rows(self, db):
-        # 재시작 직후 Info(최대 30분 지연)로만 채우면 다음 배치까지 틀린 상태가 저장됨 - 마지막 성공 회차의 행부터 채움.
-        # 로그 전체에서 충전기별 마지막 행을 찾으면 서울(회차당 3,561행)은 재시작마다 오래 걸려서 회차 id로 읽음.
+        # 재시작 직후 Info(최대 30분 지연)로만 채우면 다음 배치까지 틀린 상태가 저장됨 - 마지막 성공 회차의 행부터 채움
+        # 로그 전체에서 충전기별 마지막 행을 찾으면 서울(회차당 3,561행)은 재시작마다 오래 걸려서 회차 id로 읽음
         # 상태를 한 번 안 충전기는 이후 모든 회차에 저장되므로 마지막 성공 회차가 곧 충전기별 마지막 행
         last_run = (
             db.query(CollectionRun.id)
@@ -145,7 +147,8 @@ class RegionCollector:
         logger.info("DB 마지막 상태 불러옴 [%s] - %d기", self.label, len(rows))
 
     def apply(self, item: dict, targets: set) -> bool:
-        """더 최신 값이면 반영함. stat이 바뀌었으면 True"""
+        """더 최신 값이면 반영함
+        stat이 바뀌었으면 True"""
         key = (item.get("statId"), item.get("chgerId"))
         if key not in targets:
             return False
@@ -174,7 +177,8 @@ class RegionCollector:
         return sum(self.apply(item, targets) for item in items), None
 
     def start_run(self, db, expected_count: int) -> CollectionRun:
-        # 바로 커밋해 둠 - 수집 도중 프로세스가 죽어도 기록이 남음 (ADM-003). 남은 RUNNING은 다음 시작 때 FAILED로 정리
+        # 바로 커밋해 둠 - 수집 도중 프로세스가 죽어도 기록이 남음 (ADM-003)
+        # 남은 RUNNING은 다음 시작 때 FAILED로 정리
         run = CollectionRun(
             target=self.target,
             zscode=self.label,
@@ -216,7 +220,7 @@ class RegionCollector:
             )
             run.api_latency_ms = round((time.monotonic() - started) * 1000)
             if status_error:
-                # 직전 상태를 새 시각으로 저장하면 실패 구간이 '상태 유지'로 보임 - 상태 로그 없이 결측으로만 남김.
+                # 직전 상태를 새 시각으로 저장하면 실패 구간이 '상태 유지'로 보임 - 상태 로그 없이 결측으로만 남김
                 # 다음 회차의 period=10이 이 구간 변화를 덮고, Info 보정도 다음 회차로 미룸 (UC-S01 E1 · ECR-004)
                 self.finish_run(run, "FAILED", error=status_error)
                 db.commit()
@@ -278,7 +282,8 @@ class RegionCollector:
             except Exception:
                 db.rollback()
                 logger.exception("운영자 진행 중인 시간대 집계 미리 계산 실패 [%s]", self.label)
-            # 도심만 예측함 (휴게소는 대조군 - DATA-003). 커밋 뒤에 불러야 예측 실패가 수집 기록에 섞이지 않음.
+            # 도심만 예측함 (휴게소는 대조군 - DATA-003)
+            # 커밋 뒤에 불러야 예측 실패가 수집 기록에 섞이지 않음
             # refresh_predictions는 예외를 밖으로 내지 않음 - 아래 except가 이 회차를 FAILED로 바꾸면 안 됨
             if self.target == "city":
                 # 체크포인트를 먼저 게시해야 같은 회차 예측에 대기시간이 들어감 - 예외를 밖으로 내지 않음
@@ -308,14 +313,15 @@ class RegionCollector:
 
 
 # 시작 시점의 RUNNING은 이전 프로세스가 끝내지 못한 회차임 - collector는 컨테이너 하나 · 프로세스 하나이고,
-# 재시작(deploy.sh --with-collector)은 기존 컨테이너를 멈춘 뒤 새로 띄우므로 이 시점에 진행 중인 회차는 없음.
-# 상태 로그는 회차 결과와 한 트랜잭션으로 커밋하므로 끝나지 않은 회차에는 로그가 없음 → 로그 없는 FAILED와 같음.
-# 남겨 두면 결측 집계 · ML 실패 회차 목록에서 빠져 설명 없는 빈 구간이 됨. 끝난 시각은 모르므로 finished_at은 비워 둠
+# 재시작(deploy.sh --with-collector)은 기존 컨테이너를 멈춘 뒤 새로 띄우므로 이 시점에 진행 중인 회차는 없음
+# 상태 로그는 회차 결과와 한 트랜잭션으로 커밋하므로 끝나지 않은 회차에는 로그가 없음 → 로그 없는 FAILED와 같음
+# 남겨 두면 결측 집계 · ML 실패 회차 목록에서 빠져 설명 없는 빈 구간이 됨
+# 끝난 시각은 모르므로 finished_at은 비워 둠
 ORPHANED_RUN_ERROR = "수집 중단 - 회차를 끝내기 전에 수집기가 멈춤 (재시작 시 정리, 상태 로그 없음)"
 
 # 도심 회차를 RUNNING → FAILED로 바꾸면 ml 체크포인트가 이어받은 과거 근거(실패 회차)가 바뀜 →
-# 같은 트랜잭션에서 invalidate_history를 호출해 revision을 올리고 체크포인트를 전부 무효로 함 (AI v3.1 회신 D1).
-# 게시된 경계와 비교하지 않고 실제로 바뀐 행이 있으면 항상 호출 - 최초 구축 중인 체크포인트도 놓치지 않게.
+# 같은 트랜잭션에서 invalidate_history를 호출해 revision을 올리고 체크포인트를 전부 무효로 함 (AI v3.1 회신 D1)
+# 게시된 경계와 비교하지 않고 실제로 바뀐 행이 있으면 항상 호출 - 최초 구축 중인 체크포인트도 놓치지 않게
 # ml_read는 도심만 보므로 휴게소 · 서울 회차만 정리됐으면 호출하지 않음
 CHECKPOINT_TARGET = "city"
 INVALIDATE_HISTORY_FN = "ml_checkpoint.invalidate_history(timestamptz,text)"
@@ -379,8 +385,9 @@ def main():
     scheduler.add_job(
         refresh_baseline, "cron", hour=4, minute=0, timezone=KST, next_run_time=datetime.now()
     )
-    # 운영자 이용률 집계 - 매시 12분(끝난 시간대를 저장하는 10분 여유 뒤). 시작 2분 뒤에도 한 번 -
-    # 배포 직후 4주치를 채움(서울은 약 1,000만 행이라 수십 초). 첫 수집 · 기준선 계산과 겹치지 않게 미룸
+    # 운영자 이용률 집계 - 매시 12분(끝난 시간대를 저장하는 10분 여유 뒤)
+    # 시작 2분 뒤에도 한 번 - 배포 직후 4주치를 채움(서울은 약 1,000만 행이라 수십 초)
+    # 첫 수집 · 기준선 계산과 겹치지 않게 미룸
     scheduler.add_job(
         warm_admin_cache,
         "cron",
@@ -388,8 +395,9 @@ def main():
         timezone=KST,
         next_run_time=datetime.now() + timedelta(minutes=2),
     )
-    # 운영 알림 (INF-09) - 수집과 따로 5분마다 회차 기록을 봄. 수집 잡이 멈춰도 검사는 돎.
-    # 첫 검사는 시작 6분 뒤 - 배포 · 재시작으로 비었던 구간에 첫 회차가 쌓일 틈을 줌.
+    # 운영 알림 (INF-09) - 수집과 따로 5분마다 회차 기록을 봄
+    # 수집 잡이 멈춰도 검사는 돎
+    # 첫 검사는 시작 6분 뒤 - 배포 · 재시작으로 비었던 구간에 첫 회차가 쌓일 틈을 줌
     # 실패 회차 알림은 collect 안에서 바로 보냄
     if alerts.is_enabled():
         scheduler.add_job(

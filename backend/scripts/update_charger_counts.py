@@ -8,8 +8,8 @@ from app.collector.api_client import get_charger_info
 from app.db.models import CityStation, ServiceAreaStation
 from app.db.session import SessionLocal
 
-# 추천 화면 표시용 완속·중속 개수를 기존 충전소 행에만 채움.
-# *_chargers(수집 대상)는 건드리지 않음 - import 재실행 시 급속 목록이 바뀌어 수집 대상이 흔들리는 걸 피하기 위함.
+# 추천 화면 표시용 완속·중속 개수를 기존 충전소 행에만 채움
+# *_chargers(수집 대상)는 건드리지 않음 - import 재실행 시 급속 목록이 바뀌어 수집 대상이 흔들리는 걸 피하기 위함
 # 1회성으로 돌리면 되고, 값이 오래됐다 싶을 때만 다시 실행 (API 2콜)
 TARGETS = [
     ("11440", CityStation),  # 마포구

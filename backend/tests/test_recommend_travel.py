@@ -24,7 +24,8 @@ ROUTE_KEY = f"directions:count:route:{TODAY}"
 
 
 class Kakao:
-    """카카오 대역 - POST는 다중 목적지, GET은 자동차 길찾기 응답을 돌려줌. 예외면 던짐"""
+    """카카오 대역 - POST는 다중 목적지, GET은 자동차 길찾기 응답을 돌려줌
+    예외면 던짐"""
 
     def __init__(self):
         self.posts, self.gets = [], []

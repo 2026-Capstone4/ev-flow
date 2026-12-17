@@ -3,11 +3,13 @@ from typing import Literal
 from app.schemas.base import CamelModel, KstDatetime
 from app.schemas.common import ChargerDetail, DataQuality, ResponseDataQuality
 
-# up = 상행(서울 방향) · down = 하행(부산 방향). DB에는 한글로 저장돼 있음
+# up = 상행(서울 방향) · down = 하행(부산 방향)
+# DB에는 한글로 저장돼 있음
 Direction = Literal["up", "down"]
 
 
-# 충전기 API 시도 코드(zcode) → 이름. 2026-11 기준 새 코드 - 전남 · 광주는 12 하나, 강원 51 · 전북 52
+# 충전기 API 시도 코드(zcode) → 이름
+# 2026-11 기준 새 코드 - 전남 · 광주는 12 하나, 강원 51 · 전북 52
 SIDO_NAMES = {
     "11": "서울특별시",
     "12": "전남광주통합특별시",
@@ -82,12 +84,14 @@ class NationwideServiceAreaSummary(CamelModel):
     id: str
     # 화면 이름 - 노선이 붙은 곳은 '음성휴게소 (남이 방향)'(표지판 방향), 못 붙인 곳은 충전소 이름에서 앞뒤 사업자 표기만 지운 것
     name: str
-    # 방향을 뺀 이름 '음성휴게소' - 노선 화면(방향 탭)용. 못 붙인 곳은 name과 같음
+    # 방향을 뺀 이름 '음성휴게소' - 노선 화면(방향 탭)용
+    # 못 붙인 곳은 name과 같음
     short_name: str
     # 노선을 못 붙인 곳(민자 노선 등)은 아래 노선 필드가 모두 null - 화면에서 실시간 상태만 보여 줌
     route_name: str | None
     route_no: str | None
-    # 방향 버튼(노선 끝 도시). 양방향 휴게소 · 순환 노선은 null
+    # 방향 버튼(노선 끝 도시)
+    # 양방향 휴게소 · 순환 노선은 null
     heading: str | None
     # 이름의 목적지 도시
     towards: str | None
@@ -96,7 +100,8 @@ class NationwideServiceAreaSummary(CamelModel):
     route_seq: int | None
     seq_order: SeqOrder | None
     address: str | None
-    # 시도 - 지역별 화면용. 충전기 API 시도 코드와 이름 (표에 없는 코드면 이름은 null)
+    # 시도 - 지역별 화면용
+    # 충전기 API 시도 코드와 이름 (표에 없는 코드면 이름은 null)
     region_code: str | None
     region_name: str | None
     # 노선이 붙은 곳은 표준데이터 휴게소 좌표, 못 붙인 곳은 충전소 좌표
