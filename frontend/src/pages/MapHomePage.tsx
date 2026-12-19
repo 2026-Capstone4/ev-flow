@@ -28,7 +28,11 @@ import { useNaverMap } from '@/hooks/useNaverMap'
 import { useSheetCollapsedOffset } from '@/hooks/useSheetCollapsedOffset'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
-import { dismissAppInstallForToday, hasDismissedAppInstallToday, isIPhone } from '@/lib/appInstall'
+import {
+  dismissAppInstallForToday,
+  getAppInstallTarget,
+  hasDismissedAppInstallToday,
+} from '@/lib/appInstall'
 import { IS_GEOLOCATION_ENABLED } from '@/lib/config'
 import { MAPO_CENTER } from '@ev-flow/core/lib/constants'
 import { LOCATE_FAILURE_MESSAGE } from '@ev-flow/core/lib/geolocation'
@@ -147,16 +151,18 @@ export function MapHomePage() {
     if (isOnboardingReplay) navigate('/', { replace: true })
   }, [isOnboardingReplay, navigate])
 
-  // 아이폰으로 들어오면 첫 안내보다 먼저 앱 설치 안내를 띄움. 오늘 이미 닫았거나 첫 안내 다시 보기로 왔으면 띄우지 않음
+  // 이 기기에서 앱을 받을 곳 (아이폰은 App Store, 안드로이드는 Play 스토어). 컴퓨터 등은 null
+  const [appInstallTarget] = useState(() => getAppInstallTarget())
+  // 앱을 받을 수 있는 기기로 들어오면 첫 안내보다 먼저 앱 설치 안내를 띄움. 오늘 이미 닫았거나 첫 안내 다시 보기로 왔으면 띄우지 않음
   const [isAppInstallOpen, setIsAppInstallOpen] = useState(
-    () => !isOnboardingReplay && isIPhone() && !hasDismissedAppInstallToday(),
+    () => !isOnboardingReplay && appInstallTarget !== null && !hasDismissedAppInstallToday(),
   )
   /** 앱 안내를 닫으면 오늘은 다시 띄우지 않고, 첫 안내를 아직 안 봤으면 이어서 첫 안내가 뜸 */
   const closeAppInstall = useCallback(() => {
     dismissAppInstallForToday()
     setIsAppInstallOpen(false)
   }, [])
-  /** 앱스토어로 가면 앱을 쓸 사람이라 웹 첫 안내는 띄우지 않음. 본 기록은 남기지 않아 다음에 웹으로 오면 뜸 */
+  /** 스토어로 가면 앱을 쓸 사람이라 웹 첫 안내는 띄우지 않음. 본 기록은 남기지 않아 다음에 웹으로 오면 뜸 */
   const handleAppInstall = useCallback(() => {
     dismissAppInstallForToday()
     setIsAppInstallOpen(false)
@@ -422,8 +428,12 @@ export function MapHomePage() {
       </main>
       <BottomTab />
       {/* 앱 안내가 떠 있는 동안에는 첫 안내를 미뤄 두었다가 앱 안내를 닫으면 띄움 */}
-      {isAppInstallOpen && (
-        <AppInstallSheet onClose={closeAppInstall} onInstall={handleAppInstall} />
+      {isAppInstallOpen && appInstallTarget && (
+        <AppInstallSheet
+          installTarget={appInstallTarget}
+          onClose={closeAppInstall}
+          onInstall={handleAppInstall}
+        />
       )}
       {isOnboardingOpen && !isAppInstallOpen && <OnboardingDialog onClose={closeOnboarding} />}
     </div>

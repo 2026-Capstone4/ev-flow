@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { useEffect } from 'react'
 import appIcon from '@/assets/app-icon.png'
-import { APP_STORE_URL } from '@/lib/appInstall'
+import type { AppInstallTarget } from '@/lib/appInstall'
 import { SERVICE_NAME } from '@/lib/serviceInfo'
 
 /** 웹에 없고 앱에만 있는 장점. 웹 동결(#245) 뒤 앱에만 들어간 화면 정리 · 휴게소 가까운순(#293) 기준 */
@@ -12,14 +12,16 @@ const APP_BENEFITS = [
 ]
 
 type AppInstallSheetProps = {
+  /** 이 기기에서 앱을 받을 곳. 버튼 링크와 문구(앱스토어 · Play 스토어에서 설치)에 씀 */
+  installTarget: AppInstallTarget
   /** X · "지금은 웹으로 볼게요" · Esc로 닫을 때 부름. 웹 첫 안내로 이어짐 */
   onClose: () => void
-  /** 앱스토어 설치 버튼을 누를 때 부름. 링크 이동은 버튼이 직접 함 */
+  /** 스토어 설치 버튼을 누를 때 부름. 링크 이동은 버튼이 직접 함 */
   onInstall: () => void
 }
 
-/** 아이폰으로 웹에 들어온 사용자에게 앱 설치를 권하는 아래쪽 카드 */
-export function AppInstallSheet({ onClose, onInstall }: AppInstallSheetProps) {
+/** 아이폰 · 안드로이드로 웹에 들어온 사용자에게 앱 설치를 권하는 아래쪽 카드 */
+export function AppInstallSheet({ installTarget, onClose, onInstall }: AppInstallSheetProps) {
   // Esc를 누르면 X와 같이 카드를 닫음
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -79,14 +81,14 @@ export function AppInstallSheet({ onClose, onInstall }: AppInstallSheetProps) {
         </div>
 
         <div className="flex w-full flex-col items-center gap-1">
-          {/* App Store로 감. 아이폰 Safari · 카카오톡 브라우저 모두 App Store 앱이 열림 */}
+          {/* 아이폰은 App Store로 감 (Safari · 카카오톡 브라우저 모두 App Store 앱이 열림), 안드로이드는 Play 스토어로 감 */}
           <a
-            href={APP_STORE_URL}
+            href={installTarget.url}
             onClick={onInstall}
             autoFocus
             className="flex w-full items-center justify-center rounded-full bg-brand-primary py-3.5 text-[16px] font-bold text-text-on-brand"
           >
-            앱스토어에서 설치
+            {installTarget.storeName}에서 설치
           </a>
           <button
             type="button"
