@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from apscheduler.schedulers.blocking import BlockingScheduler
 from sqlalchemy import text, update
 
-from app.collector import alerts
+from app.collector import alerts, status_events
 from app.collector.alerts import check_collection_health, notify_failed_run, send_daily_summary
 from app.collector.api_client import MAX_RETRIES, get_charger_info, get_charger_status
 from app.collector.baseline import ensure_baseline, refresh_baseline
@@ -116,6 +116,10 @@ class RegionCollector:
             "_status_log"
         )  # city / service_area / live
         self.state: dict[tuple[str, str], dict] = {}  # (station_id, charger_id) -> 로그 컬럼 값
+        # 바뀐 순간만 저장하는 대상(서울 실시간, 휴게소) - 옮기는 동안 스냅샷 로그에도 함께 씀
+        self.keeps_events = self.target in status_events.MODELS
+        # 변화 기록에 마지막으로 저장한 값 (현재 상태 테이블과 같음) - 커밋한 뒤에만 고침
+        self.current: dict[tuple[str, str], dict] = {}
         self.loaded = False
         self.cycles_until_info = (
             0  # 0이면 이번 회차에 Info 호출 - 시작 직후 1회 + 실패 시 다음 회차 재시도
@@ -209,8 +213,11 @@ class RegionCollector:
         try:
             if not self.loaded:
                 self.load_last_rows(db)
+                if self.keeps_events:
+                    self.current = status_events.load_current(db, self.target)
                 self.loaded = True
-            targets = collection_targets(db.query(self.charger_model).all())
+            chargers = db.query(self.charger_model).all()
+            targets = collection_targets(chargers)
             run = self.start_run(db, len(targets))
 
             # Status를 먼저 반영해야 Info 변화 수가 'Status가 놓쳐서 Info로 보정된 건수'만 셈
@@ -246,7 +253,7 @@ class RegionCollector:
             self.cycles_until_info -= 1
 
             collected_at = datetime.now(UTC)
-            saved = 0
+            snapshot = {}
             for station_id, charger_id in targets:
                 values = self.state.get((station_id, charger_id))
                 if values is None:
@@ -261,20 +268,33 @@ class RegionCollector:
                         **values,
                     )
                 )
-                saved += 1
+                snapshot[(station_id, charger_id)] = values
+            saved = len(snapshot)
+            events = 0
+            if self.keeps_events:
+                known = {(c.station_id, c.charger_id) for c in chargers}
+                changed, removed = status_events.diff(self.current, snapshot, known)
+                status_events.save(db, self.target, changed, removed, collected_at, run.id)
+                events = len(changed) + len(removed)
+            # 변화 기록은 변화 없는 회차에 행이 없음 - 이 회차 스냅샷을 다시 만들 시각을 회차에 남김
+            run.saved_at = collected_at
 
             # Info 보정 실패 · 상태를 모르는 충전기(UC-S01 2a)는 저장은 하되 PARTIAL로 남김
             ok = info_error is None and saved == len(targets)
             self.finish_run(run, "SUCCESS" if ok else "PARTIAL", saved, info_error)
             # 상태 로그와 실행 결과를 한 트랜잭션으로 커밋 - SUCCESS인데 로그가 없는 경우가 생기지 않게 함
             db.commit()
+            if self.keeps_events:
+                # 롤백된 회차의 변화는 다음 회차에 다시 남겨야 해서 커밋한 뒤에만 고침
+                self.current = snapshot
             logger.info(
-                "수집 완료 [%s] - %d/%d기 저장 (상태 변화: Status %d · Info %d)",
+                "수집 완료 [%s] - %d/%d기 저장 (상태 변화: Status %d · Info %d)%s",
                 self.label,
                 saved,
                 len(targets),
                 status_changed,
                 info_changed,
+                f", 변화 기록 {events}행" if self.keeps_events else "",
             )
             # 운영자 화면이 이번 회차 기준 집계를 바로 쓰게 미리 채움 - 실패해도 이 회차를 FAILED로 바꾸지 않음
             try:
@@ -357,6 +377,18 @@ def close_orphaned_runs(db) -> int:
     return len(closed)
 
 
+def ensure_event_partitions():
+    """상태 변화 기록의 앞으로 쓸 달 파티션을 미리 만듦 - 시작 시 1회 + 매일"""
+    try:
+        with SessionLocal() as db:
+            created = status_events.ensure_partitions(db, datetime.now(KST).date())
+        if created:
+            logger.info("상태 변화 기록 파티션 만듦 - %s", ", ".join(created))
+    except Exception:
+        # 두 달 치를 미리 만들어 두므로 며칠 실패해도 수집은 막히지 않음 - 다음 날 다시 함
+        logger.exception("상태 변화 기록 파티션 만들기 실패")
+
+
 def warm_admin_cache():
     """운영자 이용률 집계를 미리 Redis에 채움 - 화면을 처음 연 사람이 끝난 시간대 · 날짜 계산을 기다리지 않게"""
     started = time.monotonic()
@@ -374,6 +406,8 @@ def main():
             logger.warning("끝나지 않은 회차 %d건을 FAILED로 정리함", closed)
     except Exception:
         logger.exception("끝나지 않은 회차 정리 실패 - 수집은 계속함")
+    # 첫 회차보다 먼저 - 이번 달 파티션이 없으면 서울, 휴게소 회차가 저장 단계에서 실패함
+    ensure_event_partitions()
 
     scheduler = BlockingScheduler()
     for area, charger_model, log_model, options in JOBS:
@@ -385,6 +419,8 @@ def main():
     scheduler.add_job(
         refresh_baseline, "cron", hour=4, minute=0, timezone=KST, next_run_time=datetime.now()
     )
+    # 상태 변화 기록 파티션 - 매일 03:50 KST (긴 조회가 적은 시간, 기준선 04:00 전)
+    scheduler.add_job(ensure_event_partitions, "cron", hour=3, minute=50, timezone=KST)
     # 운영자 이용률 집계 - 매시 12분(끝난 시간대를 저장하는 10분 여유 뒤)
     # 시작 2분 뒤에도 한 번 - 배포 직후 4주치를 채움(서울은 약 1,000만 행이라 수십 초)
     # 첫 수집 · 기준선 계산과 겹치지 않게 미룸

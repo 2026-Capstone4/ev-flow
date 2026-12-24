@@ -26,6 +26,7 @@
 | 운영자 | `admin_users` | 운영자 계정 (스크립트로만 생성) | 운영자 화면 로그인 — 다른 테이블과 관계 없음 |
 
 - 세 묶음은 컬럼이 같고, `service_area_stations`에만 `service_area_name` · `route` · `direction`이 더 있다.
+- 서울과 휴게소는 바뀐 순간만 저장하는 `*_status_events`와 충전기당 한 행인 `*_current_status`에도 함께 쓴다 (2026-12, 아래 `*_status_events` 절).
 - 테이블명에 지역명을 넣지 않음 — 수집 지역이 바뀌어도 스키마를 유지하기 위함. 서울은 지역이 아니라 용도(`live_`, 실시간 표시)로 지음.
 - `alembic_version`은 마이그레이션 버전 관리용 (데이터 아님).
 
@@ -39,6 +40,8 @@ erDiagram
     city_chargers ||--o{ city_status_log : "station_id + charger_id"
     service_area_stations ||--o{ service_area_chargers : "station_id"
     service_area_chargers ||--o{ service_area_status_log : "station_id + charger_id"
+    service_area_chargers ||--o{ service_area_status_events : "station_id + charger_id"
+    service_area_chargers ||--o| service_area_current_status : "station_id + charger_id"
     collection_runs |o--o{ city_status_log : "collection_run_id"
     collection_runs |o--o{ service_area_status_log : "collection_run_id"
 ```
@@ -101,6 +104,26 @@ erDiagram
 
 인덱스: `(station_id, charger_id, collected_at)` — 충전기별 시계열 조회용. 도심만 `(collection_run_id, id)` — `ml_read.collection_runs` 뷰의 회차별 판정용. `(collected_at, id)` — 도심은 ml 회차 검증(기점 ~ cutoff 중 마지막 행)용, 충전기별 인덱스로는 이력 전체를 읽어 서버에서 27~30초 걸림(2026-11-18, 276만 행). 휴게소는 운영자 '오늘' 집계용, 충전기별 인덱스로 흩어 읽어 서버에서 6.8초 걸림(2026-11-24, 오늘 56.5만 행).
 
+### `*_status_events` — 바뀐 순간만 저장 (서울, 휴게소)
+
+서울(`live_`)과 휴게소(`service_area_`)는 회차마다 **직전에 저장한 값과 하나라도 다른 충전기만** 한 행씩 남긴다. 마이그레이션 `f388b78d75b7`, 코드 `backend/app/collector/status_events.py`. 마포(`city_`)는 ml 읽기 뷰와 체크포인트가 스냅샷 형식에 묶여 있어 `city_status_log`만 쓴다.
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `station_id`, `charger_id` | varchar PK, FK | 충전기 |
+| `stat` ~ `current_charge_start_dt` | | `*_status_log`와 같음 |
+| `removed` | boolean | 이 회차부터 수집 대상에서 빠짐 (예: 타입이 버스형으로 바뀜). 값 컬럼은 NULL, 다시 대상이 되면 새 행으로 시작 |
+| `collected_at` | timestamptz PK | 그 회차의 `collection_runs.saved_at`. 파티션 키라 기본 키에 들어감 |
+| `collection_run_id` | int FK | 이 행을 저장한 회차 |
+
+- **회차 시점의 상태**: 회차 R의 스냅샷은 충전기별로 `collected_at <= R.saved_at`인 마지막 행이다 (그 행이 `removed`면 그 회차에 없음). `saved_at`이 NULL인 회차는 스냅샷이 없다. SQL은 `status_events.rebuild_sql`.
+- **하트비트도 남김**: `stat_upd_dt`만 바뀐 행도 변화로 본다. 스냅샷을 그대로 되살리기 위함이라, `stat` 변화 횟수를 셀 때는 행 수가 아니라 직전 행과 `stat`을 비교한다.
+- **용량**: 직전 회차와 값이 다른 행은 서울 6.5%, 휴게소 15.5% (2026-12-16 실측). 스냅샷 대신 이만큼만 쌓인다.
+- **파티션**: KST 달 단위 (`live_status_events_202612` 등). 마이그레이션이 2026-09 ~ 2027-03을 만들고, collector가 시작할 때와 매일 03:50 KST에 이번 달부터 두 달 뒤까지 없는 파티션을 만든다. 파티션이 없으면 그 달 첫 회차가 저장 단계에서 실패한다. 파티션은 모델에 없어 `alembic revision --autogenerate`가 지울 테이블로 잡으므로, 만들어진 파일에서 파티션을 지우는 줄을 뺀다.
+- **`*_current_status`**: 충전기당 한 행이고 마지막 저장 회차의 상태와 같다. 값이 바뀔 때만 고치고 빠진 충전기는 지운다. `collected_at`과 `collection_run_id`는 지금 값을 처음 저장한 회차(마지막 변화). collector는 재시작할 때 이 테이블에서 직전 저장 값을 읽는다.
+- **옮기는 중**: 지금은 `*_status_log`에도 함께 쓰고, 화면과 운영자 집계는 아직 `*_status_log`를 읽는다. `scripts/verify_status_events.py`로 다시 만든 스냅샷이 `*_status_log`와 같은지 확인한 뒤 읽기를 옮기고, 과거 기록을 변환해 검증한 다음 `*_status_log`를 지운다.
+- **충전기 정리**: `scripts/init_live_chargers.py --prune --commit`은 변화 기록과 현재 상태도 함께 지운다. collector는 충전기 테이블에서 사라진 충전기에는 `removed` 행을 남기지 않는다.
+
 ### `collection_runs` — 수집 실행 이력 (지역별 5분마다 1행)
 
 | 컬럼 | 타입 | 설명 |
@@ -110,6 +133,7 @@ erDiagram
 | `zscode` | varchar(50) | 조회 지역 코드 (`11440`, 서울은 시도 코드 `zcode` `11`, 휴게소는 충전소 구분 `kind` `C0`. 2026-11-23 이전 휴게소 회차는 천안 `44130`) |
 | `started_at` | timestamptz | 수집 시작 시각. 소급 행은 그 회차의 `collected_at` |
 | `finished_at` | timestamptz | 수집 종료 시각 — 실행 중이거나 소급 행, 시작 때 정리한 중단 회차(아래 `FAILED`)면 NULL |
+| `saved_at` | timestamptz | 상태 로그를 저장한 시각. 그 회차 스냅샷 행의 `collected_at`과 같고, 변화 기록으로 회차 시점의 상태를 다시 만들 때 씀. 상태 로그를 저장하지 않은 회차(`FAILED`)와 도입(2026-12) 전 회차는 NULL. 서울, 휴게소의 이전 회차는 과거 기록 변환 때 채움 |
 | `status` | varchar(10) | `RUNNING` · `SUCCESS` · `PARTIAL` · `FAILED` (아래 표) |
 | `api_latency_ms` | int | `getChargerStatus` 응답 지연 — 소급 행은 NULL |
 | `expected_count` | int | 수집 대상 충전기 수 |
