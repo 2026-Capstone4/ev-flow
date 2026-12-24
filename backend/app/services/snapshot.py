@@ -5,7 +5,7 @@ from sqlalchemy import and_, select, true
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import CollectionRun
+from app.db.models import CollectionRun, CurrentStatusColumns
 from app.services.status import (
     BUS_CHARGER_TYPE,
     CONNECTOR_TYPES,
@@ -57,7 +57,7 @@ def latest_success_run(db: Session, target: str) -> CollectionRun:
 def load_charger_states(
     db: Session,
     charger_model,
-    log_model,
+    state_model,
     run: CollectionRun,
     now: datetime,
     station_id: str | None = None,
@@ -66,15 +66,22 @@ def load_charger_states(
     """충전소별 충전기 현재 상태
     버스전용은 빼므로 버스전용만 있는 충전소는 결과에 없음
 
+    state_model: 서울 · 휴게소는 현재 상태 테이블(*_current_status), 마포는 스냅샷 로그(city_status_log)
     station_ids: 그 충전소들만 읽음 (마포구 밖 추천이 가까운 곳만 읽을 때)
       None이면 전체
     """
-    charger, log = charger_model, log_model
+    charger, log = charger_model, state_model
     if station_ids is not None and not station_ids:
         return {}
+    keeps_current = issubclass(state_model, CurrentStatusColumns)
+    if keeps_current:
+        # 충전기당 한 행이고 마지막 저장 회차의 상태와 같음 - 행이 없으면 상태를 모르는 충전기
+        # run을 읽은 뒤 다음 회차가 커밋되면 상태만 한 회차 새것일 수 있음 - 화면은 1분마다 다시 불러 맞춰짐
+        latest = log.__table__
+        on = and_(log.station_id == charger.station_id, log.charger_id == charger.charger_id)
     # collection_runs 도입 이전에는 FAILED 회차도 행을 남겼으므로 실행 id로 그 회차 행만 고름
     # 시각 조건은 인덱스 범위를 좁히는 용도 - 행이 없으면 상태를 모르는 충전기
-    if station_id is not None:
+    elif station_id is not None:
         # 충전소 하나 - 충전기마다 마지막 성공 회차의 행 하나만 인덱스(station_id, charger_id, collected_at)로 찾음
         latest = (
             select(log.stat, log.stat_upd_dt, log.current_charge_start_dt, log.collected_at)
@@ -91,7 +98,6 @@ def load_charger_states(
         on = true()
     else:
         # 전체 - 그 회차의 행을 회차 · 수집 시각 인덱스로 한 번에 읽어 충전기 표와 맞춤
-        # 충전기마다 찾으면 서울 · 휴게소 약 6천 기를 흩어 읽어 서버에서 3초 걸림 (2026-11-25)
         latest = (
             select(
                 log.station_id,
@@ -135,6 +141,10 @@ def load_charger_states(
     states: dict[str, list[ChargerState]] = {}
     for row in db.execute(query):
         status = to_charger_status(row.stat, stale)
+        # 현재 상태 테이블의 collected_at은 마지막 변화 시각 - 그 상태를 확인한 시각은 회차의 저장 시각임
+        observed_at = row.collected_at
+        if keeps_current and observed_at is not None:
+            observed_at = run.saved_at
         states.setdefault(row.station_id, []).append(
             ChargerState(
                 station_id=row.station_id,
@@ -146,7 +156,7 @@ def load_charger_states(
                 stat=row.stat,
                 stat_upd_dt=row.stat_upd_dt,
                 unstable=is_unstable(row.station_id, row.charger_id),
-                observed_at=row.collected_at,
+                observed_at=observed_at,
             )
         )
     return states

@@ -121,7 +121,8 @@ erDiagram
 - **용량**: 직전 회차와 값이 다른 행은 서울 6.5%, 휴게소 15.5% (2026-12-16 실측). 스냅샷 대신 이만큼만 쌓인다.
 - **파티션**: KST 달 단위 (`live_status_events_202612` 등). 마이그레이션이 2026-09 ~ 2027-03을 만들고, collector가 시작할 때와 매일 03:50 KST에 이번 달부터 두 달 뒤까지 없는 파티션을 만든다. 파티션이 없으면 그 달 첫 회차가 저장 단계에서 실패한다. 파티션은 모델에 없어 `alembic revision --autogenerate`가 지울 테이블로 잡으므로, 만들어진 파일에서 파티션을 지우는 줄을 뺀다.
 - **`*_current_status`**: 충전기당 한 행이고 마지막 저장 회차의 상태와 같다. 값이 바뀔 때만 고치고 빠진 충전기는 지운다. `collected_at`과 `collection_run_id`는 지금 값을 처음 저장한 회차(마지막 변화). collector는 재시작할 때 이 테이블에서 직전 저장 값을 읽는다.
-- **옮기는 중**: 지금은 `*_status_log`에도 함께 쓰고, 화면과 운영자 집계는 아직 `*_status_log`를 읽는다. `scripts/verify_status_events.py`로 다시 만든 스냅샷이 `*_status_log`와 같은지 확인한 뒤 읽기를 옮기고, 과거 기록을 변환해 검증한 다음 `*_status_log`를 지운다.
+- **읽는 곳**: 화면과 collector 재시작은 `*_current_status`를 읽는다. 운영자 이용률은 상태가 이어진 회차 수를 변화 기록으로 센다(`admin.event_counts`). 단, 구간에 `saved_at`이 빈 성공 회차(2026-12-24 16:01 도입 전)가 있으면 `*_status_log`를 센다. 과거 기록을 변환해 `saved_at`을 채우면 코드를 고치지 않아도 변화 기록을 읽는다.
+- **옮기는 중**: 아직 `*_status_log`에도 함께 쓴다. `scripts/verify_status_events.py`로 다시 만든 스냅샷이 `*_status_log`와 같은지 확인하고, 과거 기록을 변환해 검증한 다음 `*_status_log`를 지운다.
 - **충전기 정리**: `scripts/init_live_chargers.py --prune --commit`은 변화 기록과 현재 상태도 함께 지운다. collector는 충전기 테이블에서 사라진 충전기에는 `removed` 행을 남기지 않는다.
 
 ### `collection_runs` — 수집 실행 이력 (지역별 5분마다 1행)
