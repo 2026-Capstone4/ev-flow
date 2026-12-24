@@ -11,7 +11,12 @@ os.environ.setdefault("EV_SERVICE_KEY", "test")
 
 from app.collector import scheduler, status_events  # noqa: E402
 from app.collector.scheduler import JOBS, RegionCollector  # noqa: E402
-from app.db.models import CollectionRun, LiveCharger, LiveStatusLog  # noqa: E402
+from app.db.models import (  # noqa: E402
+    CollectionRun,
+    LiveCharger,
+    LiveCurrentStatus,
+    LiveStatusLog,
+)
 
 A = ("ST1", "01")
 B = ("ST1", "02")
@@ -192,6 +197,18 @@ def test_jobs_keep_events_for_live_and_service_area_only():
         c = RegionCollector(area, charger_model, log_model, **options)
         keeps[c.target] = c.keeps_events
     assert keeps == {"city": False, "service_area": True, "live": True}
+
+
+def test_restart_loads_state_from_current_status():
+    # 스냅샷 로그를 읽지 않음 - 현재 상태 테이블 말고 다른 것을 물으면 KeyError
+    tables = {LiveCurrentStatus: [SimpleNamespace(station_id=A[0], charger_id=A[1], **values("3"))]}
+    db = SimpleNamespace(query=lambda entity: Query(tables[entity]))
+    c = RegionCollector({"zcode": "11"}, LiveCharger, LiveStatusLog)
+    c.load_last_rows(db)
+    assert c.state == c.current == {A: values("3")}
+    # 새 상태를 받아도 저장하기 전까지 직전 저장 값은 그대로 - 같이 바뀌면 변화를 놓침
+    c.apply(item(A, "2", 5), {A})
+    assert c.state[A]["stat"] == "2" and c.current[A]["stat"] == "3"
 
 
 class CollectDb:
