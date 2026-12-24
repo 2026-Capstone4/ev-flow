@@ -5,7 +5,7 @@ collector가 5분마다 도심 수집을 커밋한 직후 ml에 예측을 요청
 ```
 collector (도심 SUCCESS · PARTIAL 커밋)
   → producer: 체크포인트 게시 (아래 "체크포인트 producer")
-  → POST http://ml:8001/internal/v1/predict {"run_id": N}   (app/collector/prediction.py, 타임아웃 30초)
+  → POST http://ml:8001/internal/v1/predict {"run_id": N}   (app/collector/prediction.py, 타임아웃 60초)
       ml 컨테이너 = AI 패키지의 backend_app 그대로 (ml_read · ml_checkpoint를 읽기 전용으로 직접 읽음)
   → 변환 · 검증 → SET pred:v2          (지도 · 상세 표시용)
   → 응답 원본 일부 → SET pred:raw:v1   (추천 채점용 — api가 AI 패키지 채점 함수에 그대로 넘김)
@@ -99,7 +99,7 @@ ml 응답 `predictions[]`는 충전소 × 시점 한 행씩이고, 행마다 `co
 | 충전소 하나 | 수집 대상(버스전용 아닌 충전기가 있는 도심 충전소) · 시점 15 · 30이 정확히 하나씩 | 그 충전소만 뺌 → api가 기준선으로 대체 |
 | 남은 충전소 | 1개 이상 | 0개면 쓰지 않음 |
 
-ml 호출 타임아웃은 30초 (AI 실측 512MiB · 체크포인트 있음 약 7.4초). 200이 아니면 HTTP 코드와 `reason`만 경고 로그로 남기고 넘어간다. 실패해도 수집 결과에는 영향이 없다.
+ml 호출 타임아웃은 60초 (서버 실측 중앙값 약 26초, AI 실측 512MiB · 체크포인트 있음 약 7.4초). 2026-12-24에 30초에서 늘림 — 하루 3~111회 시간 초과가 났고, 4회 연속이면 예측이 만료돼 기준선으로 바뀜. 200이 아니면 HTTP 코드와 `reason`만 경고 로그로 남기고 넘어간다. 실패해도 수집 결과에는 영향이 없다.
 
 ## api 조회 규칙
 
