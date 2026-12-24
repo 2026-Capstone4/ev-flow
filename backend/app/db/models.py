@@ -67,6 +67,41 @@ class StatusLogColumns:
     collection_run_id = Column(Integer)
 
 
+# 바뀐 순간만 저장하는 상태 기록 - 서울 실시간(live), 휴게소(service_area) (마이그레이션 f388b78d75b7)
+# 직전에 저장한 값과 하나라도 다른 충전기만 그 회차에 한 행을 남김 (statUpdDt만 바뀐 하트비트도 남김)
+# 회차 R의 상태 = 충전기별로 collected_at <= R.saved_at인 마지막 행, removed면 그 회차에 없음
+# KST 달 단위 파티션 - 마이그레이션과 collector가 미리 만듦 (app/collector/status_events.py)
+# 옮기는 동안 스냅샷 로그(*_status_log)에도 함께 씀 - 다시 만든 스냅샷이 같은지 검증한 뒤 읽기를 옮김
+class StatusEventColumns:
+    station_id = Column(String(20), primary_key=True)
+    charger_id = Column(String(10), primary_key=True)
+    # 값 컬럼은 StatusLogColumns와 같음
+    stat = Column(String(5))
+    stat_upd_dt = Column(DateTime(timezone=True))
+    last_charge_start_dt = Column(DateTime(timezone=True))
+    last_charge_end_dt = Column(DateTime(timezone=True))
+    current_charge_start_dt = Column(DateTime(timezone=True))
+    # 이 회차부터 수집 대상에서 빠짐 - 값 컬럼은 NULL, 다시 들어오면 새 행으로 시작
+    removed = Column(Boolean, nullable=False, default=False, server_default="false")
+    # 그 회차의 collection_runs.saved_at - 파티션 키라 기본 키에 들어감
+    collected_at = Column(DateTime(timezone=True), primary_key=True)
+    collection_run_id = Column(Integer, nullable=False)
+
+
+# 충전기당 한 행 = 마지막으로 저장한 회차의 상태 - 값이 바뀔 때만 고치고, 빠진 충전기는 지움
+class CurrentStatusColumns:
+    station_id = Column(String(20), primary_key=True)
+    charger_id = Column(String(10), primary_key=True)
+    stat = Column(String(5))
+    stat_upd_dt = Column(DateTime(timezone=True))
+    last_charge_start_dt = Column(DateTime(timezone=True))
+    last_charge_end_dt = Column(DateTime(timezone=True))
+    current_charge_start_dt = Column(DateTime(timezone=True))
+    # 지금 값을 처음 저장한 회차 (마지막 변화)
+    collected_at = Column(DateTime(timezone=True), nullable=False)
+    collection_run_id = Column(Integer, nullable=False)
+
+
 # 수집 1회(지역 1곳)의 실행 이력 - 실패 · 결측 기록(UC-S01 E1 · ECR-004)과 사용자 응답 updatedAt의 기준
 class CollectionRun(Base):
     __tablename__ = "collection_runs"
@@ -76,6 +111,10 @@ class CollectionRun(Base):
     zscode = Column(String(50), nullable=False)  # 조회 지역 코드 (여러 개면 쉼표로 연결)
     started_at = Column(DateTime(timezone=True), nullable=False)
     finished_at = Column(DateTime(timezone=True))  # 실행 중이면 NULL
+    # 상태 로그를 저장한 시각 - 그 회차 스냅샷 행의 collected_at과 같은 값
+    # 바뀐 순간만 저장하는 테이블은 변화 없는 회차에 행이 없어 이 값으로 회차 시점의 상태를 다시 만듦
+    # NULL이면 상태 로그를 저장하지 않은 회차 (FAILED) - 도입(2026-12) 전 회차는 과거 변환 때 채움
+    saved_at = Column(DateTime(timezone=True))
     status = Column(
         String(10), nullable=False, default="RUNNING"
     )  # RUNNING / SUCCESS / PARTIAL / FAILED
@@ -204,6 +243,33 @@ class ServiceAreaStatusLog(StatusLogColumns, Base):
     )
 
 
+class ServiceAreaStatusEvent(StatusEventColumns, Base):
+    __tablename__ = "service_area_status_events"
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["station_id", "charger_id"],
+            ["service_area_chargers.station_id", "service_area_chargers.charger_id"],
+        ),
+        ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
+        # 운영자 집계, 스냅샷 재구성처럼 시간 구간으로 읽을 때 - 충전기별 시점 조회는 기본 키로 함
+        Index("ix_service_area_status_events_collected", "collected_at"),
+        {"postgresql_partition_by": "RANGE (collected_at)"},
+    )
+
+
+class ServiceAreaCurrentStatus(CurrentStatusColumns, Base):
+    __tablename__ = "service_area_current_status"
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["station_id", "charger_id"],
+            ["service_area_chargers.station_id", "service_area_chargers.charger_id"],
+        ),
+        ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
+    )
+
+
 # 서울 실시간 표시(마포 · 버스형 제외) - 예측 · 학습에 아직 쓰지 않음
 # 마포(city_*)와 컬럼이 같아 나중에 서울도 예측하게 되면 합치거나(INSERT ... SELECT) 함께 읽을 수 있음(UNION ALL)
 class LiveStation(StationColumns, Base):
@@ -232,6 +298,32 @@ class LiveStatusLog(StatusLogColumns, Base):
         Index("ix_live_status_log_lookup", "station_id", "charger_id", "collected_at"),
         # 재시작 때 마지막 회차 행 읽기 · 회차별 조회용 (회차당 약 3,561행)
         Index("ix_live_status_log_run", "collection_run_id"),
+    )
+
+
+class LiveStatusEvent(StatusEventColumns, Base):
+    __tablename__ = "live_status_events"
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["station_id", "charger_id"],
+            ["live_chargers.station_id", "live_chargers.charger_id"],
+        ),
+        ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
+        Index("ix_live_status_events_collected", "collected_at"),
+        {"postgresql_partition_by": "RANGE (collected_at)"},
+    )
+
+
+class LiveCurrentStatus(CurrentStatusColumns, Base):
+    __tablename__ = "live_current_status"
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["station_id", "charger_id"],
+            ["live_chargers.station_id", "live_chargers.charger_id"],
+        ),
+        ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
     )
 
 
