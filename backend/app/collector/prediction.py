@@ -25,9 +25,9 @@ PRED_KEY = "pred:v2"
 RAW_KEY = "pred:raw:v1"
 PRED_TTL_SEC = 1200  # 20분 - 4회차 연속 갱신이 안 되면 만료돼 api가 기준선으로 대체함
 PREDICT_PATH = "/internal/v1/predict"
-# AI 실측(512MiB · 체크포인트 있음) 약 7.4초 - 첫 요청 · 서버 부하를 감안해 여유를 둠
-# 수집 주기는 5분
-ML_TIMEOUT_SEC = 30
+# 서버 실측 중앙값 약 26초 (2026-12, AI 실측은 7.4초) - 30초일 때는 부하가 조금만 있어도 하루 3~111회 시간 초과됨
+# 마포 회차가 가장 길어도 Status 60초 + Info 60초 + 체크포인트 60초 + 예측 60초 = 4분이라 수집 주기 5분 안에 끝남
+ML_TIMEOUT_SEC = 60
 HORIZONS = [15, 30]
 # AI 패키지의 혼잡도 단계 → 응답 값 (패키지는 한국어 · 영어 둘 다 낼 수 있음)
 CONGESTIONS = {
