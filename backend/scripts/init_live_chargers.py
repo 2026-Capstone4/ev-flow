@@ -9,7 +9,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.collector.api_client import get_charger_info
 from app.collector.scheduler import JOBS, PAGE_SIZE
-from app.db.models import LiveCharger, LiveStation, LiveStatusLog
+from app.db.models import (
+    LiveCharger,
+    LiveCurrentStatus,
+    LiveStation,
+    LiveStatusEvent,
+    LiveStatusLog,
+)
 from app.db.session import SessionLocal
 from app.services.status import BUS_CHARGER_TYPE
 from scripts.update_charger_counts import classify
@@ -130,8 +136,19 @@ def prune(commit: bool) -> int:
             if ids:
                 print("--commit 없이 실행 - DB에 쓰지 않음")
             return 0
-        # FK 순서대로 - 상태 로그 → 충전기 → 충전소
+        # FK 순서대로 - 상태 기록(변화, 현재 상태, 스냅샷 로그) → 충전기 → 충전소
         # 한 트랜잭션이라 중간에 실패하면 아무것도 안 지워짐
+        # collector는 충전기 테이블에서 사라진 충전기에 빠짐 행을 남기지 않음 - 기록이 여기서 함께 지워지므로
+        events = (
+            db.query(LiveStatusEvent)
+            .filter(LiveStatusEvent.station_id.in_(ids))
+            .delete(synchronize_session=False)
+        )
+        current = (
+            db.query(LiveCurrentStatus)
+            .filter(LiveCurrentStatus.station_id.in_(ids))
+            .delete(synchronize_session=False)
+        )
         logs = (
             db.query(LiveStatusLog)
             .filter(LiveStatusLog.station_id.in_(ids))
@@ -148,7 +165,10 @@ def prune(commit: bool) -> int:
             .delete(synchronize_session=False)
         )
         db.commit()
-        print(f"삭제 완료 - 충전소 {stations}곳 · 충전기 {chargers}기 · 상태 로그 {logs}행")
+        print(
+            f"삭제 완료 - 충전소 {stations}곳, 충전기 {chargers}기, 상태 로그 {logs}행, "
+            f"변화 기록 {events}행, 현재 상태 {current}행"
+        )
         return 0
     finally:
         db.close()
