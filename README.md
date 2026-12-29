@@ -4,12 +4,12 @@
 
 > 2026 세종대학교 컴퓨터공학과 캡스톤디자인 · 팀 flow
 
-## 지금 상태 (2026-11-27)
+## 지금 상태 (2026-12-29)
 
 | 대상 | 상태 |
 |---|---|
-| iOS 앱 | [App Store](https://apps.apple.com/kr/app/id6838172836) 출시 — 1.0.1 (6) 업데이트 (2026-11-27) |
-| Android 앱 | Play 비공개 테스트 중 (2026-11-26 시작) |
+| iOS 앱 | [App Store](https://apps.apple.com/kr/app/id6838172836) 출시 — 1.0.2 (7) 업데이트 (2026-12) |
+| Android 앱 | [Play 스토어](https://play.google.com/store/apps/details?id=app.evflowkr.evflow) 출시 — 1.0.2 (2026-12). 비공개 테스트는 2026-11-26 시작 |
 | 사용자 웹 | [evflowkr.app](https://evflowkr.app) — 모바일 웹. 2026-11-26부터 새 기능은 앱에만 넣음 |
 | 운영자 대시보드 | 웹 `/admin` — 서울 구별 이용률 · 충전기 목록 |
 
