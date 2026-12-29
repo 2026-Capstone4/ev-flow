@@ -30,7 +30,7 @@
 | 플랫폼 | 상태 |
 |---|---|
 | iOS | App Store 1.0.0 (5) 제출 (2026-11-24) · 출시, 1.0.1 (6) 업데이트 (2026-11-27). 앱 이름 `EV Flow - AI 충전소 추천`, 번들 ID `app.evflowkr.evflow`, SKU `evflow-ios` |
-| Android | [Play 스토어](https://play.google.com/store/apps/details?id=app.evflowkr.evflow) 1.0.2 출시 (2026-12). 2026-11-25 시작 · 비공개 테스트 2026-11-26 → 프로덕션 신청 2026-12-10 — [android-plan.md](android-plan.md). 패키지 이름 `app.evflowkr.evflow` |
+| Android | [Play 스토어](https://play.google.com/store/apps/details?id=app.evflowkr.evflow) 1.0.2 출시 (2026-12-18). 2026-11-25 시작 · 비공개 테스트 2026-11-26 → 프로덕션 신청 2026-12-10 — [android-plan.md](android-plan.md). 패키지 이름 `app.evflowkr.evflow` |
 
 | 결정 | 내용 |
 |---|---|
