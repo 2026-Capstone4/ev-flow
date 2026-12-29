@@ -3,7 +3,13 @@ import { BottomTab } from '@/components/BottomTab'
 import { MenuRow, MenuSection } from '@/components/MenuRow'
 import { APP_STORE_URL, getAppInstallTarget } from '@/lib/appInstall'
 import { usePageTitle } from '@/hooks/usePageMeta'
-import { PRIVACY_PATH, SUPPORT_EMAIL, SUPPORT_PATH } from '@/lib/serviceInfo'
+import {
+  MAP_PATH,
+  OPERATOR_NAME,
+  PRIVACY_PATH,
+  SUPPORT_EMAIL,
+  SUPPORT_PATH,
+} from '@/lib/serviceInfo'
 
 // 더보기 (하단 탭 세 번째). 앱 더보기 탭과 같은 메뉴. 웹은 버전이 따로 없어서 앱 정보 묶음만 뺌
 export function MorePage() {
@@ -14,7 +20,7 @@ export function MorePage() {
   const appInstallUrl = getAppInstallTarget()?.url ?? APP_STORE_URL
 
   // 지도 홈으로 가면서 첫 방문 안내를 다시 띄움 (홈에서 안내를 닫으면 값을 지움)
-  const replayOnboarding = () => navigate('/', { state: { showOnboarding: true } })
+  const replayOnboarding = () => navigate(MAP_PATH, { state: { showOnboarding: true } })
 
   return (
     <div className="mx-auto flex h-dvh max-w-[430px] flex-col bg-bg-subtle">
@@ -40,7 +46,7 @@ export function MorePage() {
         </MenuSection>
 
         <p className="text-center text-[14px] text-text-secondary">
-          대학생 팀 flow가 캡스톤 프로젝트로 만든 서비스예요
+          {OPERATOR_NAME}가 만들고 운영해요
         </p>
       </main>
       <BottomTab />

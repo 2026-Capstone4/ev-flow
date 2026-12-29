@@ -1,5 +1,6 @@
 import { Menu, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
+import { MAP_PATH } from '@/lib/serviceInfo'
 
 /**
  * 하단 탭 목록. icon이 있으면 글자 대신 아이콘만 보여 주고, 글자는 화면 읽기 프로그램용 이름으로만 씀
@@ -7,7 +8,7 @@ import { NavLink } from 'react-router'
  */
 const TABS: { to: string; label: string; icon?: LucideIcon; shiftClass?: string }[] = [
   // 도심 충전소 글자를 왼쪽으로 15px 옮김
-  { to: '/', label: '도심 충전소', shiftClass: '-translate-x-[15px]' },
+  { to: MAP_PATH, label: '도심 충전소', shiftClass: '-translate-x-[15px]' },
   { to: '/service-areas', label: '고속도로 휴게소' },
   { to: '/more', label: '더보기', icon: Menu },
 ]

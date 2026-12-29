@@ -18,6 +18,7 @@ const POSTHOG_HOST = 'https://us.i.posthog.com'
  */
 const SCREEN_PATTERNS = [
   '/',
+  '/map',
   '/search',
   '/charger-issues',
   '/stations/:stationId',

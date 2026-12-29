@@ -6,7 +6,7 @@
 
 ## 1. 개요
 
-EV Flow는 서울 마포구 급속 충전소의 15분·30분 뒤 혼잡도를 예측해, 도착했을 때 덜 기다릴 충전소를 추천하는 서비스다. 세종대학교 컴퓨터공학과 캡스톤디자인 4인 팀(팀 flow)이 만들었다. iOS 앱은 App Store에 출시했고, Android 앱은 Play 스토어에 출시했다. 모바일 웹과 운영자 대시보드는 `evflowkr.app`에서 운영한다.
+EV Flow는 서울 마포구 급속 충전소의 15분·30분 뒤 혼잡도를 예측해, 도착했을 때 덜 기다릴 충전소를 추천하는 서비스다. 세종대학교 컴퓨터공학과 캡스톤디자인 4인 팀(팀 FLOW)이 만들었다. iOS 앱은 App Store에 출시했고, Android 앱은 Play 스토어에 출시했다. 모바일 웹과 운영자 대시보드는 `evflowkr.app`에서 운영한다.
 
 | 항목 | 내용 |
 | --- | --- |
@@ -168,7 +168,7 @@ flowchart LR
 | 더보기 | `/more` | 안내 다시 보기, 문의, 처리방침, 데이터 출처, 라이선스 |
 | 운영자 대시보드(웹) | `/admin` | 운영 현황, 상태 이상 충전기, 데이터 수집 |
 
-앱과 웹은 같은 주소 체계를 쓴다(Expo Router). 화면별 데이터 훅과 구성은 [app/README.md](app/README.md), 화면별 서버 흐름은 [diagrams_new](diagrams_new/README.md)에 있다.
+앱과 웹은 같은 주소 체계를 쓴다(Expo Router). 지도 홈만 달라서 앱은 `/`, 웹은 `/map`이고 웹 `/`는 앱 설치 안내다. 화면별 데이터 훅과 구성은 [app/README.md](app/README.md), 화면별 서버 흐름은 [diagrams_new](diagrams_new/README.md)에 있다.
 
 ## 6. 비기능 요구사항과 기술 제약
 
