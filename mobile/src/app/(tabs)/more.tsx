@@ -48,7 +48,7 @@ export default function MoreScreen() {
 
       <View className="items-center">
         <Text className="font-medium text-[14px] text-text-secondary">
-          대학생 팀 flow가 캡스톤 프로젝트로 만든 앱이에요
+          팀 FLOW가 만들고 운영해요
         </Text>
       </View>
     </ScrollView>
