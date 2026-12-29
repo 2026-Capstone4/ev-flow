@@ -38,7 +38,7 @@ const FAQ_ITEMS: { question: string; answer: string[] }[] = [
 const SERVICE_AREAS: { area: string; feature: string }[] = [
   { area: '서울 마포구 급속 충전소', feature: '혼잡 예측 · AI 추천 · 충전기 실시간 상태' },
   { area: '서울 다른 지역', feature: '충전기 실시간 상태 · 지금 출발 추천' },
-  { area: '고속도로 휴게소 (천안 구간)', feature: '현재 충전기 현황만 (혼잡 예측 없음)' },
+  { area: '전국 고속도로 휴게소', feature: '현재 충전기 현황만 (혼잡 예측 없음)' },
 ]
 
 // 문장 목록을 한 문단으로 그리고, 문장 사이에서 줄을 바꿈
@@ -63,7 +63,7 @@ export function SupportPage() {
         <>
           {SERVICE_NAME}는 전기차 충전소의 혼잡도를 미리 예측해 덜 붐비는 충전소를 추천해요.
           <br />
-          대학생 {OPERATOR_NAME}가 캡스톤 프로젝트로 만든 서비스예요.
+          {OPERATOR_NAME}가 만들고 운영해요.
         </>
       }
     >

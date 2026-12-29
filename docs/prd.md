@@ -168,7 +168,7 @@ flowchart LR
 | 더보기 | `/more` | 안내 다시 보기, 문의, 처리방침, 데이터 출처, 라이선스 |
 | 운영자 대시보드(웹) | `/admin` | 운영 현황, 상태 이상 충전기, 데이터 수집 |
 
-앱과 웹은 같은 주소 체계를 쓴다(Expo Router). 화면별 데이터 훅과 구성은 [app/README.md](app/README.md), 화면별 서버 흐름은 [diagrams_new](diagrams_new/README.md)에 있다.
+앱과 웹은 같은 주소 체계를 쓴다(Expo Router). 지도 홈만 달라서 앱은 `/`, 웹은 `/map`이고 웹 `/`는 앱 설치 안내다. 화면별 데이터 훅과 구성은 [app/README.md](app/README.md), 화면별 서버 흐름은 [diagrams_new](diagrams_new/README.md)에 있다.
 
 ## 6. 비기능 요구사항과 기술 제약
 

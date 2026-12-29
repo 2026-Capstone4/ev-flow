@@ -25,6 +25,7 @@ import { useLocationTracking } from '@/hooks/useLocationTracking'
 import { useMapHomeData } from '@ev-flow/core/hooks/useMapHomeData'
 import { useMyLocationMarker, useStationMarkers } from '@/hooks/useMapMarkers'
 import { useNaverMap } from '@/hooks/useNaverMap'
+import { usePageTitle } from '@/hooks/usePageMeta'
 import { useSheetCollapsedOffset } from '@/hooks/useSheetCollapsedOffset'
 import { useSheetDrag } from '@/hooks/useSheetDrag'
 import { useMapView } from '@ev-flow/core/hooks/useMapView'
@@ -34,6 +35,7 @@ import {
   hasDismissedAppInstallToday,
 } from '@/lib/appInstall'
 import { IS_GEOLOCATION_ENABLED } from '@/lib/config'
+import { MAP_PATH } from '@/lib/serviceInfo'
 import { MAPO_CENTER } from '@ev-flow/core/lib/constants'
 import { LOCATE_FAILURE_MESSAGE } from '@ev-flow/core/lib/geolocation'
 import { hasSeenOnboarding, markOnboardingSeen } from '@ev-flow/core/lib/onboarding'
@@ -59,6 +61,7 @@ const NOTICE_DURATION_MS = 3000
 
 export function MapHomePage() {
   const navigate = useNavigate()
+  usePageTitle('충전소 지도')
   // 예측 시점 · 필터는 검색 화면과 함께 쓰고, 상세에서 뒤로 돌아와도 유지됨
   const { horizon, setHorizon, filters, setFilters, userLocation, isUserLocationMeasured } =
     useMapView()
@@ -148,7 +151,7 @@ export function MapHomePage() {
     markOnboardingSeen()
     setIsOnboardingOpen(false)
     // 다시 보기로 열었으면 기록의 값도 지움. 상세에 갔다 뒤로 돌아와도 다시 뜨지 않게 함
-    if (isOnboardingReplay) navigate('/', { replace: true })
+    if (isOnboardingReplay) navigate(MAP_PATH, { replace: true })
   }, [isOnboardingReplay, navigate])
 
   // 이 기기에서 앱을 받을 곳 (아이폰은 App Store, 안드로이드는 Play 스토어). 컴퓨터 등은 null

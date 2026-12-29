@@ -8,7 +8,8 @@ import { queryClient } from '@/app/queryClient'
 import { useScreenTracking } from '@/lib/analytics'
 import { AdminLoginPage } from '@/pages/AdminLoginPage'
 import { ChargerIssuesPage } from '@/pages/ChargerIssuesPage'
-import { PRIVACY_PATH, SUPPORT_PATH } from '@/lib/serviceInfo'
+import { MAP_PATH, PRIVACY_PATH, SUPPORT_PATH } from '@/lib/serviceInfo'
+import { LandingPage } from '@/pages/LandingPage'
 import { MapHomePage } from '@/pages/MapHomePage'
 import { MorePage } from '@/pages/MorePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -56,7 +57,9 @@ export function App() {
       <MapViewProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<MapHomePage />} />
+            {/* 첫 화면은 앱 설치 안내, 웹 지도는 /map */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path={MAP_PATH} element={<MapHomePage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/charger-issues" element={<ChargerIssuesPage />} />
             <Route path="/stations/:stationId" element={<StationDetailPage />} />

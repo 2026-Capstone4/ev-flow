@@ -9,9 +9,11 @@ import '@/styles/index.css'
 // 공용 API 클라이언트에 웹 API 주소를 넘김. 첫 요청(화면 그리기) 전에 해야 함
 setApiBaseUrl(API_BASE_URL)
 
-// 지도 SDK는 Mock 준비 · 화면 그리기와 상관없어서 기다리지 않고 바로 실행을 시작함. 운영자 화면은 지도를 안 써서 뺌
+// 지도 SDK는 Mock 준비 · 화면 그리기와 상관없어서 기다리지 않고 바로 실행을 시작함
+// 첫 화면(설치 안내) · 운영자 화면은 지도를 안 써서 뺌. 첫 화면에서 지도로 넘어가면 useNaverMap이 그때 받음
 const naverMapClientId = import.meta.env.VITE_NAVER_MAP_CLIENT_ID
-if (naverMapClientId && !window.location.pathname.startsWith('/admin')) {
+const { pathname } = window.location
+if (naverMapClientId && pathname !== '/' && !pathname.startsWith('/admin')) {
   // 실패하면 지도 화면(useNaverMap)이 같은 함수를 다시 불러 안내 화면을 띄우므로 여기서는 넘어감
   loadNaverMapScript(naverMapClientId).catch(() => {})
 }
