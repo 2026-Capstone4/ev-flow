@@ -13,7 +13,12 @@ from sqlalchemy.dialects import postgresql  # noqa: E402
 
 from app.api.deps import require_admin  # noqa: E402
 from app.api.errors import ApiError  # noqa: E402
-from app.db.models import LiveCharger, LiveStatusLog  # noqa: E402
+from app.db.models import (  # noqa: E402
+    CityCharger,
+    CityStatusLog,
+    LiveCharger,
+    LiveCurrentStatus,
+)
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.schemas.base import KST  # noqa: E402
@@ -468,12 +473,12 @@ def test_chargers_station_name_is_cleaned(fake_redis, monkeypatch, db_calls):
 # CI에는 DB가 없어 PostgreSQL 방언으로 만든 SQL을 확인함
 
 
-def charger_state_sql(**kwargs):
+def charger_state_sql(charger_model=CityCharger, state_model=CityStatusLog, **kwargs):
     """load_charger_states가 실행하는 쿼리 - (공백을 한 칸으로 줄인 SQL, 바인드 값)"""
     queries = []
     db = SimpleNamespace(execute=lambda query: queries.append(query) or [])
     load_charger_states(
-        db, LiveCharger, LiveStatusLog, SimpleNamespace(id=42, started_at=NOW), NOW, **kwargs
+        db, charger_model, state_model, SimpleNamespace(id=42, started_at=NOW), NOW, **kwargs
     )
     compiled = queries[0].compile(dialect=postgresql.dialect())
     return " ".join(str(compiled).split()), compiled.params
@@ -484,14 +489,14 @@ def test_charger_states_read_run_rows_at_once():
     # 그 회차의 행을 충전기마다 가장 늦게 받은 하나로 줄여 충전기 표와 맞춤 - 충전기마다 찾지 않음
     assert "LATERAL" not in sql
     assert (
-        "LEFT OUTER JOIN (SELECT DISTINCT ON (live_status_log.station_id, live_status_log.charger_id)"
+        "LEFT OUTER JOIN (SELECT DISTINCT ON (city_status_log.station_id, city_status_log.charger_id)"
         in sql
     )
     assert (
-        "ORDER BY live_status_log.station_id, live_status_log.charger_id, "
-        "live_status_log.collected_at DESC) AS anon_1 "
-        "ON anon_1.station_id = live_chargers.station_id "
-        "AND anon_1.charger_id = live_chargers.charger_id" in sql
+        "ORDER BY city_status_log.station_id, city_status_log.charger_id, "
+        "city_status_log.collected_at DESC) AS anon_1 "
+        "ON anon_1.station_id = city_chargers.station_id "
+        "AND anon_1.charger_id = city_chargers.charger_id" in sql
     )
     assert params["collection_run_id_1"] == 42 and params["collected_at_1"] == NOW
 
@@ -500,6 +505,72 @@ def test_charger_states_for_one_station_look_up_each_charger():
     sql, params = charger_state_sql(station_id="S1")
     assert "LEFT OUTER JOIN LATERAL" in sql and "DISTINCT ON" not in sql
     assert params["station_id_1"] == "S1" and params["collection_run_id_1"] == 42
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"station_id": "S1"}, {"station_ids": ["S1"]}])
+def test_charger_states_of_live_read_current_status(kwargs):
+    # 서울 · 휴게소는 충전기당 한 행인 현재 상태 테이블을 그대로 맞춤 - 스냅샷 로그를 읽지 않음
+    sql, params = charger_state_sql(LiveCharger, LiveCurrentStatus, **kwargs)
+    assert (
+        "FROM live_chargers LEFT OUTER JOIN live_current_status "
+        "ON live_current_status.station_id = live_chargers.station_id "
+        "AND live_current_status.charger_id = live_chargers.charger_id" in sql
+    )
+    assert "_status_log" not in sql and "LATERAL" not in sql and "DISTINCT" not in sql
+    assert "collection_run_id_1" not in params
+
+
+def test_current_status_is_observed_when_run_was_saved():
+    # collected_at은 마지막 변화 시각 - 어제부터 그대로여도 이번 회차에 확인한 상태임
+    row = {"station_id": "S1", "charger_type": "04", "capacity": "100", "stat_upd_dt": None}
+    row |= {"current_charge_start_dt": None}
+    rows = [
+        SimpleNamespace(**row, charger_id="01", stat="2", collected_at=NOW - timedelta(days=1)),
+        SimpleNamespace(**row, charger_id="02", stat=None, collected_at=None),  # 상태를 모름
+    ]
+    saved_at = NOW + timedelta(seconds=8)
+    run = SimpleNamespace(id=42, started_at=NOW, saved_at=saved_at)
+    db = SimpleNamespace(execute=lambda query: rows)
+    known, unknown = load_charger_states(db, LiveCharger, LiveCurrentStatus, run, NOW)["S1"]
+    assert (known.status, known.observed_at) == ("available", saved_at)
+    assert (unknown.status, unknown.observed_at) == ("unknown", None)
+
+
+# --- 이용률 집계 출처 (상태 로그 · 변화 기록) ---
+
+
+@pytest.mark.parametrize(
+    ("target", "run_before_events", "source"),
+    [
+        ("live", None, "FROM live_status_events"),
+        ("service_area", None, "FROM service_area_status_events"),
+        ("live", 7, "FROM live_status_log"),  # 변화 기록 도입 전 회차가 섞인 구간
+        ("city", None, "FROM city_status_log"),  # 마포는 스냅샷 로그만 씀
+    ],
+)
+def test_log_counts_source(target, run_before_events, source):
+    queries = []
+    db = SimpleNamespace(
+        scalar=lambda query: run_before_events,
+        execute=lambda query, params=None: queries.append(query) or [],
+    )
+    assert admin.log_counts(db, target, kst(TODAY, 13), NOW, "hour_charger") == {}
+    sql = " ".join(str(queries[0].compile(dialect=postgresql.dialect())).split())
+    assert source in sql
+    assert ("_status_log" in sql) != ("_status_events" in sql)
+
+
+@pytest.mark.parametrize(
+    ("group", "row", "key"),
+    [
+        ("date", (TODAY, 3, 10), TODAY),
+        ("date_station", (TODAY, "S1", 3, 10), (TODAY, "S1")),
+        ("hour_charger", (13, "S1", "01", 3, 10), (13, "S1", "01")),
+    ],
+)
+def test_event_counts_keys_match_log_counts(group, row, key):
+    db = SimpleNamespace(execute=lambda query, params: [row])
+    assert admin.event_counts(db, "live", kst(TODAY, 0), NOW, group) == {key: (3, 10)}
 
 
 def test_open_hours_shared_by_requests_until_next_run(

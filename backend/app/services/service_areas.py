@@ -7,7 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.db.models import ServiceAreaCharger, ServiceAreaStation, ServiceAreaStatusLog
+from app.db.models import ServiceAreaCharger, ServiceAreaCurrentStatus, ServiceAreaStation
 from app.schemas.service_area import (
     SIDO_NAMES,
     NationwideServiceArea,
@@ -90,7 +90,7 @@ def get_service_areas(db: Session) -> ServiceAreasResponse:
     run = latest_success_run(db, "service_area")
     updated_at = run.started_at
     now = datetime.now(UTC)
-    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaStatusLog, run, now)
+    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaCurrentStatus, run, now)
     # direction이 있는 휴게소(천안 대조군)만 - 이미 배포한 앱은 up · down을 서울 · 부산 방향으로만 보여 주고
     # 화면 문구도 '천안 구간'이라, 전국 휴게소를 섞으면 안 됨
     # direction이 빈 행은 아래 DIRECTIONS 변환도 실패함
@@ -150,7 +150,7 @@ def get_service_area_chargers(
     updated_at = run.started_at
     now = datetime.now(UTC)
     # 휴게소 전체(약 2,200기)를 읽고 해당 statId만 고름 - 한 번에 읽는 편이 statId마다 따로 읽는 것보다 단순함
-    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaStatusLog, run, now)
+    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaCurrentStatus, run, now)
     chargers = [
         ServiceAreaChargerDetail(**asdict(c), operator=s.operator)
         for s in stations
@@ -273,7 +273,7 @@ def nationwide_areas(
 def get_nationwide_service_areas(db: Session) -> NationwideServiceAreasResponse:
     run = latest_success_run(db, "service_area")
     now = datetime.now(UTC)
-    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaStatusLog, run, now)
+    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaCurrentStatus, run, now)
     stations = db.scalars(
         select(ServiceAreaStation).where(ServiceAreaStation.station_id.in_(list(states)))
     ).all()
@@ -301,7 +301,7 @@ def get_nationwide_service_area_chargers(
     ).all()
     run = latest_success_run(db, "service_area")
     now = datetime.now(UTC)
-    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaStatusLog, run, now)
+    states = load_charger_states(db, ServiceAreaCharger, ServiceAreaCurrentStatus, run, now)
     stations = without_duplicates(db, [s for s in stations if states.get(s.station_id)], states)
     if not stations:
         raise ApiError(404, "SERVICE_AREA_NOT_FOUND", "휴게소를 찾을 수 없습니다.")
