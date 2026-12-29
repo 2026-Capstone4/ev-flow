@@ -16,6 +16,9 @@ const STORE_QR_CODES = [
 export function AppInstallQrCard() {
   const { pathname } = useLocation()
 
+  // 첫 화면(/)은 설치 안내 페이지라 QR이 이미 있어서 띄우지 않음
+  if (pathname === '/') return null
+
   // 운영자 화면(/admin, /admin/login 등)은 사용자용 안내가 필요 없어서 띄우지 않음
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return null

@@ -24,6 +24,7 @@ describe('toScreen', () => {
 
   it('고정 경로는 그대로, 모르는 경로는 not_found', () => {
     expect(toScreen('/')).toBe('/')
+    expect(toScreen('/map')).toBe('/map')
     expect(toScreen('/service-areas/detail')).toBe('/service-areas/detail')
     expect(toScreen('/wp-admin')).toBe('/not_found')
   })

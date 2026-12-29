@@ -10,6 +10,7 @@ import { useNaverMap } from '@/hooks/useNaverMap'
 import { useRouteData } from '@ev-flow/core/hooks/useRouteData'
 import { useRouteOverlay } from '@/hooks/useRouteOverlay'
 import { usePageTitle } from '@/hooks/usePageMeta'
+import { MAP_PATH } from '@/lib/serviceInfo'
 import { formatWaitRange, getCongestionLabel } from '@ev-flow/core/lib/congestion'
 import { MAPO_CENTER } from '@ev-flow/core/lib/constants'
 import { getHorizonWhen, parseHorizon } from '@ev-flow/core/lib/horizon'
@@ -74,9 +75,9 @@ export function RoutePage() {
       )
     : null
   // 다른 추천 충전소 보기 (05 → 02): 지도 홈 추천 시트를 펼친 채로 돌아감
-  const showOtherRecommendations = () => navigate('/', { state: { expandSheet: true } })
+  const showOtherRecommendations = () => navigate(MAP_PATH, { state: { expandSheet: true } })
   // 닫기 (05 → 02): 길찾기를 그만두고 지도 홈으로 돌아감
-  const closeRoute = () => navigate('/')
+  const closeRoute = () => navigate(MAP_PATH)
 
   return (
     <div className="mx-auto flex h-dvh max-w-[430px] flex-col overflow-hidden bg-bg-map">

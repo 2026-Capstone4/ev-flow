@@ -36,16 +36,64 @@ function section(title, lines) {
   return `<h2>${escapeHtml(title)}</h2>${paragraph(lines)}`
 }
 
+/** 더 작은 소제목(h3) 하나와 그 아래 문단 */
+function subsection(title, lines) {
+  return `<h3>${escapeHtml(title)}</h3>${paragraph(lines)}`
+}
+
 /** 모든 파일 아래에 붙이는 주요 화면 링크. 검색엔진이 다른 화면도 찾아가게 함 */
 const NAV_LINKS = [
-  ['/', '충전소 지도'],
+  ['/', '앱 설치 안내'],
+  ['/map', '충전소 지도'],
   ['/service-areas', '고속도로 휴게소'],
   ['/charger-issues', '상태 이상 충전기'],
   ['/more/service-area', '서비스 지역 안내'],
   ['/support', '지원'],
 ]
 
-const HOME_BODY = [
+/** 첫 화면(앱 설치 안내) 본문. 글은 LandingPage와 같게 둠 */
+const LANDING_BODY = [
+  paragraph([
+    '지금 비어 있는 곳만 보여 주지 않아요.',
+    '15분, 30분 후 혼잡도를 예측해 3곳을 추천해요.',
+  ]),
+  '<p><a href="https://apps.apple.com/kr/app/id6838172836">App Store에서 다운로드 하기</a><br>' +
+    '<a href="https://play.google.com/store/apps/details?id=app.evflowkr.evflow">Google Play에서 다운로드</a></p>',
+  section('출발 시간을 바꾸면 추천도 달라져요', [
+    '가장 가까운 곳이 도착할 때는 붐빌 수 있어요.',
+    '이동 시간과 예상 대기 시간으로 순서를 정해요.',
+  ]),
+  '<h2>충전하러 가기 전에 확인하세요</h2>',
+  subsection('얼마나 기다릴지', [
+    '15분 후와 30분 후 혼잡도를 보여 드려요.',
+    '예상 대기 시간도 함께 확인하세요.',
+  ]),
+  subsection('어떻게 갈지', [
+    '경로와 걸리는 시간을 먼저 보여 드려요.',
+    '안내는 네이버 지도나 카카오맵으로 이어져요.',
+  ]),
+  subsection('휴게소에 자리가 있는지', [
+    '전국 고속도로 휴게소의 충전기 현황이에요.',
+    '가까운순, 노선별, 지역별로 찾아보세요.',
+  ]),
+  '<h2>자주 묻는 질문</h2>',
+  subsection('예측이 실제와 다를 수 있나요?', [
+    '네, 과거 이용 기록으로 계산한 예측값이에요.',
+    '그날의 상황에 따라 실제와 다를 수 있어요.',
+  ]),
+  subsection('위치 권한을 꼭 허용해야 하나요?', [
+    '허용하지 않아도 쓸 수 있어요.',
+    '거부하면 서울 합정역 근처를 기준으로 추천해요.',
+  ]),
+  subsection('충전기 상태는 어디에서 가져오나요?', [
+    '한국환경공단의 공공 데이터를 받아 보여 드려요.',
+    '데이터가 늦게 바뀌면 현장과 다를 수 있어요.',
+  ]),
+  paragraph(['팀 FLOW가 만들고 운영해요.']),
+].join('')
+
+/** 지도 홈(/map) 본문 */
+const MAP_BODY = [
   paragraph([
     '전기차 충전소의 실시간 현황과 시간대별 혼잡도 예측을 한눈에 확인하고, 지금 가기 좋은 충전소를 추천받으세요.',
   ]),
@@ -61,6 +109,13 @@ const HOME_BODY = [
 
 /** 화면마다 제목(" - EV Flow" 앞부분) · 검색 결과 설명 · 미리 넣을 본문. 제목은 각 화면의 usePageTitle과 같게 둠 */
 const PAGES = [
+  {
+    path: '/map',
+    title: '충전소 지도',
+    description:
+      '전기차 충전소의 실시간 현황을 지도에서 확인하고, 지금 가기 좋은 충전소를 추천받으세요.',
+    body: MAP_BODY,
+  },
   {
     path: '/service-areas',
     title: '고속도로 휴게소',
@@ -85,7 +140,7 @@ const PAGES = [
     title: '더보기',
     description:
       'EV Flow 앱 설치, 서비스 지역 안내, 고객 지원, 개인정보 처리방침, 데이터 출처를 확인하세요.',
-    body: paragraph(['대학생 팀 flow가 캡스톤 프로젝트로 만든 서비스예요.']),
+    body: paragraph(['팀 FLOW가 만들고 운영해요.']),
   },
   {
     path: '/more/service-area',
@@ -132,7 +187,7 @@ const PAGES = [
     body: [
       paragraph([
         'EV Flow는 전기차 충전소의 혼잡도를 미리 예측해 덜 붐비는 충전소를 추천해요.',
-        '대학생 팀 flow가 캡스톤 프로젝트로 만든 서비스예요.',
+        '팀 FLOW가 만들고 운영해요.',
       ]),
       section('왜 혼잡 예측이 안 나오나요?', [
         '혼잡 예측은 서울 마포구 급속 충전소만 제공해요.',
@@ -154,7 +209,7 @@ const PAGES = [
     description:
       'EV Flow 앱 · 웹의 개인정보 처리방침이에요. 회원가입이 없고, 서비스에 꼭 필요한 정보만 잠깐 사용해요.',
     body: paragraph([
-      '팀 flow는 EV Flow 앱 · 웹(evflowkr.app)을 운영하면서 아래처럼 개인정보를 처리해요.',
+      '팀 FLOW는 EV Flow 앱 · 웹(evflowkr.app)을 운영하면서 아래처럼 개인정보를 처리해요.',
       '회원가입이 없고, 서비스에 꼭 필요한 정보만 잠깐 사용해요.',
     ]),
   },
@@ -235,9 +290,11 @@ let homeHtml = replaceOnce(
 homeHtml = replaceOnce(
   homeHtml,
   '<div id="root"></div>',
-  wrapBody(`${SERVICE_NAME} - AI 전기차 충전소 추천`, HOME_BODY),
+  wrapBody('도착할 때 덜 붐빌 충전소를 찾아 드려요', LANDING_BODY),
   '#root',
 )
+// 첫 화면은 지도가 없어서 네이버 지도 SDK(약 300KB)를 미리 받는 태그를 뺌. 지도 키 없이 빌드하면 태그가 원래 없음
+homeHtml = homeHtml.replace(/<link rel="preload" as="script" href="[^"]*maps[^"]*"\s*\/?>\s*/, '')
 writeFileSync(join(DIST_DIR, 'home.html'), homeHtml)
 
 console.log(`prerender-pages: 홈 + ${PAGES.length}개 화면 HTML을 만들었어요`)

@@ -2,7 +2,7 @@
   "name": "EV Flow - AI 전기차 충전소 추천",
   "short_name": "EV Flow",
   "lang": "ko",
-  "start_url": "/",
+  "start_url": "/map",
   "display": "browser",
   "background_color": "#3B63E4",
   "theme_color": "#3B63E4",
