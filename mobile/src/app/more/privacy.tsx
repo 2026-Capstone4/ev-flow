@@ -11,7 +11,7 @@ export default function PrivacyScreen() {
   return (
     <SubPageLayout title="개인정보 처리방침">
       <Text className="font-medium text-sm leading-[21px] text-text-secondary">
-        팀 flow는 EV Flow 앱 · 웹(evflowkr.app)을 운영하면서 아래처럼 개인정보를 처리해요.{'\n'}
+        팀 FLOW는 EV Flow 앱 · 웹(evflowkr.app)을 운영하면서 아래처럼 개인정보를 처리해요.{'\n'}
         회원가입이 없고, 서비스에 꼭 필요한 정보만 사용해요.
       </Text>
       <InfoBlock title="1. 처리하는 개인정보 항목">
@@ -81,7 +81,7 @@ export default function PrivacyScreen() {
       </Text>
       <InfoBlock title="9. 개인정보 보호책임자">
         · 보호책임자: 김무겸{'\n'}· 연락처: {CONTACT_EMAIL}
-        {'\n'}· 운영: 팀 flow
+        {'\n'}· 운영: 팀 FLOW
       </InfoBlock>
       <InfoBlock title="10. 시행일과 변경">
         이 방침은 {EFFECTIVE_DATE}부터 시행해요.{'\n'}

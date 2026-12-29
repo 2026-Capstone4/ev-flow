@@ -38,8 +38,8 @@ export default function SupportScreen() {
   return (
     <SubPageLayout title="고객 지원">
       <Text className="font-medium text-sm leading-[21px] text-text-secondary">
-        EV Flow는 전기차 충전소의 혼잡도를 미리 예측해 덜 붐비는 충전소를 추천해요.{'\n'}
-        대학생 팀 flow가 캡스톤 프로젝트로 만든 서비스예요.
+        EV Flow는 전기차 충전소의 혼잡도를 미리 예측해 덜 붐비는 충전소를 추천해요.{'\n'}팀 FLOW가
+        만들고 운영해요.
       </Text>
       <InfoBlock title="문의">
         이용 중 불편한 점이나 궁금한 점은 메일로 보내 주세요.{'\n'}
