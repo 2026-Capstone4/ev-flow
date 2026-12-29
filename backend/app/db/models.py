@@ -88,6 +88,17 @@ class StatusEventColumns:
     collection_run_id = Column(Integer, nullable=False)
 
 
+# 운영자 집계, 스냅샷 재구성처럼 시간 구간으로 읽을 때 씀
+# B-tree면 충전기별 마지막 기록 조회가 기본 키 대신 이 인덱스를 거꾸로 훑어 느려져서 BRIN으로 둠 (마이그레이션 a7c1e5d20b94)
+def event_collected_index(target: str) -> Index:
+    return Index(
+        f"ix_{target}_status_events_collected",
+        "collected_at",
+        postgresql_using="brin",
+        postgresql_with={"pages_per_range": 16, "autosummarize": "on"},
+    )
+
+
 # 충전기당 한 행 = 마지막으로 저장한 회차의 상태 - 값이 바뀔 때만 고치고, 빠진 충전기는 지움
 class CurrentStatusColumns:
     station_id = Column(String(20), primary_key=True)
@@ -252,8 +263,7 @@ class ServiceAreaStatusEvent(StatusEventColumns, Base):
             ["service_area_chargers.station_id", "service_area_chargers.charger_id"],
         ),
         ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
-        # 운영자 집계, 스냅샷 재구성처럼 시간 구간으로 읽을 때 - 충전기별 시점 조회는 기본 키로 함
-        Index("ix_service_area_status_events_collected", "collected_at"),
+        event_collected_index("service_area"),
         {"postgresql_partition_by": "RANGE (collected_at)"},
     )
 
@@ -310,7 +320,7 @@ class LiveStatusEvent(StatusEventColumns, Base):
             ["live_chargers.station_id", "live_chargers.charger_id"],
         ),
         ForeignKeyConstraint(["collection_run_id"], ["collection_runs.id"]),
-        Index("ix_live_status_events_collected", "collected_at"),
+        event_collected_index("live"),
         {"postgresql_partition_by": "RANGE (collected_at)"},
     )
 
