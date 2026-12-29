@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import { BottomTab } from '@/components/BottomTab'
 import { MenuRow, MenuSection } from '@/components/MenuRow'
-import { APP_STORE_URL } from '@/lib/appInstall'
+import { APP_STORE_URL, getAppInstallTarget } from '@/lib/appInstall'
 import { usePageTitle } from '@/hooks/usePageMeta'
 import { PRIVACY_PATH, SUPPORT_EMAIL, SUPPORT_PATH } from '@/lib/serviceInfo'
 
@@ -9,6 +9,9 @@ import { PRIVACY_PATH, SUPPORT_EMAIL, SUPPORT_PATH } from '@/lib/serviceInfo'
 export function MorePage() {
   const navigate = useNavigate()
   usePageTitle('더보기')
+
+  // 아이폰은 App Store, 안드로이드는 Play 스토어. 컴퓨터 등은 받을 곳을 정할 수 없어서 전처럼 App Store 페이지로 보냄
+  const appInstallUrl = getAppInstallTarget()?.url ?? APP_STORE_URL
 
   // 지도 홈으로 가면서 첫 방문 안내를 다시 띄움 (홈에서 안내를 닫으면 값을 지움)
   const replayOnboarding = () => navigate('/', { state: { showOnboarding: true } })
@@ -19,8 +22,8 @@ export function MorePage() {
         <h1 className="text-[22px] font-bold text-text-primary">더보기</h1>
 
         <MenuSection title="서비스 정보">
-          {/* 아이폰 · 안드로이드 · 컴퓨터 모두 보이는 앱 설치 줄. App Store 앱 페이지로 감 */}
-          <MenuRow label="앱 설치하기" href={APP_STORE_URL} isFirst isHighlighted />
+          {/* 아이폰 · 안드로이드 · 컴퓨터 모두 보이는 앱 설치 줄. 기기에 맞는 스토어 앱 페이지로 감 */}
+          <MenuRow label="앱 설치하기" href={appInstallUrl} isFirst isHighlighted />
           <MenuRow label="첫 방문 안내 다시 보기" onClick={replayOnboarding} />
           <MenuRow label="서비스 지역 안내" to="/more/service-area" />
         </MenuSection>
