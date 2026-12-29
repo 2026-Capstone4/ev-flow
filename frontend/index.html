@@ -24,7 +24,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="ko_KR" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- 검색 결과 위쪽에 도메인 대신 "EV Flow"가 보이게 하는 사이트 정보, iOS 앱 연결 -->
+    <!-- 검색 결과 위쪽에 도메인 대신 "EV Flow"가 보이게 하는 사이트 정보, iOS · Android 앱 연결 -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -39,11 +39,22 @@
           },
           {
             "@type": "MobileApplication",
+            "@id": "https://evflowkr.app/#ios-app",
             "name": "EV Flow",
             "operatingSystem": "iOS",
             "applicationCategory": "TravelApplication",
             "description": "전기차 충전소의 실시간 현황과 혼잡도 예측을 확인하고, 지금 가기 좋은 충전소를 추천받는 앱",
             "installUrl": "https://apps.apple.com/kr/app/id6838172836",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
+          },
+          {
+            "@type": "MobileApplication",
+            "@id": "https://evflowkr.app/#android-app",
+            "name": "EV Flow",
+            "operatingSystem": "Android",
+            "applicationCategory": "TravelApplication",
+            "description": "전기차 충전소의 실시간 현황과 혼잡도 예측을 확인하고, 지금 가기 좋은 충전소를 추천받는 앱",
+            "installUrl": "https://play.google.com/store/apps/details?id=app.evflowkr.evflow",
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
           }
         ]
