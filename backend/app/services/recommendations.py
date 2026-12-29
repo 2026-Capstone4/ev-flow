@@ -574,7 +574,7 @@ def now_stations(
         used.append(run.started_at)
         ids = nearby_station_ids(db, area, origin, filters)
         area_states = load_charger_states(
-            db, area.charger_model, area.log_model, run, now, station_ids=ids
+            db, area.charger_model, area.state_model, run, now, station_ids=ids
         )
         states.update(area_states)
         stations += area_stations(db, area, run, now, None, None, area_states)
@@ -653,7 +653,7 @@ def get_recommendations(db: Session, body: RecommendationRequest) -> Recommendat
         return get_now_recommendations(db, body)
     now = datetime.now(UTC)
     run = latest_success_run(db, MAPO.target)
-    states = load_charger_states(db, MAPO.charger_model, MAPO.log_model, run, now)
+    states = load_charger_states(db, MAPO.charger_model, MAPO.state_model, run, now)
     stations = area_stations(db, MAPO, run, now, None, None, states)
     boundary = failed_after(db, MAPO.target, run.started_at)
     # Directions를 기다리는 동안 DB 연결을 붙잡지 않게 먼저 풀에 돌려줌 (길찾기와 같음)

@@ -15,8 +15,8 @@ from app.db.models import (
     CityStatusLog,
     CollectionRun,
     LiveCharger,
+    LiveCurrentStatus,
     LiveStation,
-    LiveStatusLog,
 )
 from app.schemas.common import Charger, ChargerDetail
 from app.schemas.station import Station, StationDetail, StationDetailResponse, StationsResponse
@@ -37,13 +37,13 @@ class Area:
     target: str  # collection_runs.target
     station_model: type
     charger_model: type
-    log_model: type
+    state_model: type  # 충전기 현재 상태를 읽을 테이블 (load_charger_states)
     prediction_available: bool
 
 
 MAPO = Area("city", CityStation, CityCharger, CityStatusLog, True)
 # 서울은 예측 · 기준선이 없음 - predictions는 형식만 유지하고 값은 전부 null (build_predictions에 둘 다 None)
-SEOUL = Area("live", LiveStation, LiveCharger, LiveStatusLog, False)
+SEOUL = Area("live", LiveStation, LiveCharger, LiveCurrentStatus, False)
 
 STATIONS_CACHE_SEC = 30  # 목록 응답 캐시 유효 시간 (get_stations_payload)
 GZIP_LEVEL = 6  # 목록 압축본 - nginx 기본(1)보다 높게, 캐시를 만들 때 한 번만 압축함
@@ -111,7 +111,7 @@ def area_stations(
     states: 이미 읽은 충전기 상태가 있으면 다시 조회하지 않음 (추천이 AI 채점용 관측 시각과 같이 씀)
     """
     if states is None:
-        states = load_charger_states(db, area.charger_model, area.log_model, run, now)
+        states = load_charger_states(db, area.charger_model, area.state_model, run, now)
     stations = db.scalars(
         select(area.station_model)
         .where(area.station_model.station_id.in_(list(states)))
@@ -237,7 +237,7 @@ def get_station(db: Session, station_id: str) -> StationDetailResponse:
     run = latest_success_run(db, area.target)
     now = datetime.now(UTC)
     states = load_charger_states(
-        db, area.charger_model, area.log_model, run, now, station_id=station_id
+        db, area.charger_model, area.state_model, run, now, station_id=station_id
     )
     # 버스전용만 있는 충전소 - 목록에서 빠지므로 상세도 없는 충전소로 처리
     if station_id not in states:

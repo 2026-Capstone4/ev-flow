@@ -1,6 +1,7 @@
 """운영자 대시보드 집계 - docs/api/admin.md 10~13번 (ADM-001 ~ 004)
 
-관측 = 수집 성공 회차(SUCCESS · PARTIAL)에 저장된 상태 로그 1행
+관측 = 수집 성공 회차(SUCCESS · PARTIAL) 하나에서 충전기 하나의 상태 (상태 로그 1행)
+서울 · 휴게소는 바뀐 순간만 저장한 기록에서 그 상태가 이어진 회차 수로 셈 (event_counts)
 FAILED 소급 회차의 로그는 직전 상태를 복사한 것이라 뺌
 버스전용은 모든 집계에서 뺌 - 결측은 collection_runs의 서비스 대상 기준 수(eligible_*)를 씀
 시간 구간은 모두 회차 시작 시각(started_at) 기준
@@ -12,7 +13,7 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 
 import redis
-from sqlalchemy import Integer, cast, extract, func, literal_column, select, tuple_
+from sqlalchemy import Integer, cast, extract, func, literal_column, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
@@ -23,9 +24,11 @@ from app.db.models import (
     CityStatusLog,
     CollectionRun,
     LiveCharger,
+    LiveCurrentStatus,
     LiveStation,
     LiveStatusLog,
     ServiceAreaCharger,
+    ServiceAreaCurrentStatus,
     ServiceAreaStation,
     ServiceAreaStatusLog,
 )
@@ -56,6 +59,8 @@ TARGETS = {
     "live": (LiveStation, LiveCharger, LiveStatusLog),
     "service_area": (ServiceAreaStation, ServiceAreaCharger, ServiceAreaStatusLog),
 }
+# 바뀐 순간만 저장하는 대상 → 현재 상태 테이블 (변화 기록은 {target}_status_events) - 없으면 상태 로그만 씀
+CURRENT_MODELS = {"live": LiveCurrentStatus, "service_area": ServiceAreaCurrentStatus}
 # 요청 region → 집계 대상
 # seoul은 마포(city) + 나머지 서울(live) - live가 마포를 빼고 받아 겹치지 않음
 REGION_TARGETS = {
@@ -190,7 +195,10 @@ def log_counts(db: Session, target: str, start: datetime, end: datetime, group: 
     """[start, end)에 시작한 성공 회차의 상태 로그(버스전용 제외)를 group별로 셈 -
     (충전 중 수, 이용률 분모)
     group: date(KST 날짜) · date_station((KST 날짜, 충전소)) ·
-    hour_charger((KST 시 0~23, 충전소, 충전기))"""
+    hour_charger((KST 시 0~23, 충전소, 충전기))
+    서울 · 휴게소는 구간의 회차를 모두 변화 기록으로 되살릴 수 있으면 event_counts로 셈"""
+    if target in CURRENT_MODELS and events_cover(db, target, start, end):
+        return event_counts(db, target, start, end, group)
     _, charger, log = TARGETS[target]
     kst = func.timezone(KST_ZONE, CollectionRun.started_at)
     keys = {
@@ -224,6 +232,113 @@ def log_counts(db: Session, target: str, start: datetime, end: datetime, group: 
     )
     counts = {}
     for *key, charging, observed in db.execute(query):
+        counts[key[0] if len(key) == 1 else tuple(key)] = (charging, observed)
+    return counts
+
+
+def events_cover(db: Session, target: str, start: datetime, end: datetime) -> bool:
+    """[start, end)에 시작한 성공 회차가 모두 변화 기록으로 저장됐는지 (saved_at이 있는지)
+    변화 기록 도입(2026-12-24 16:01) 전 회차는 비어 있어 상태 로그로 셈 - 과거 기록을 변환해 채우면 바뀜"""
+    before_events = db.scalar(
+        select(CollectionRun.id)
+        .where(
+            CollectionRun.target == target,
+            CollectionRun.started_at >= start,
+            CollectionRun.started_at < end,
+            CollectionRun.status.in_(SAVED_RUN_STATUSES),
+            CollectionRun.saved_at.is_(None),
+        )
+        .limit(1)
+    )
+    return before_events is None
+
+
+def event_counts(db: Session, target: str, start: datetime, end: datetime, group: str) -> dict:
+    """log_counts와 같은 값을 변화 기록으로 셈
+    상태 하나가 이어진 회차 수 = 다음 기록의 회차 순번 - 이 기록의 회차 순번
+    회차별 스냅샷을 되살려 세지 않으므로 여러 날을 한 번에 세도 읽는 양이 변화 수에 비례함"""
+    # 묶음(날짜 · 시)마다 회차 순번이 이어짐 - 한 대상의 회차는 겹치지 않아 시작 순서와 저장 순서가 같음
+    bucket, keys = {
+        "date": ("CAST(timezone('Asia/Seoul', started_at) AS date)", ""),
+        "date_station": (
+            "CAST(timezone('Asia/Seoul', started_at) AS date)",
+            ", s.station_id",
+        ),
+        "hour_charger": (
+            "CAST(extract(hour FROM timezone('Asia/Seoul', started_at)) AS integer)",
+            ", s.station_id, s.charger_id",
+        ),
+    }[group]
+    runs = "least(s.next_no - 1, b.last_no) - greatest(s.first_no, b.first_no) + 1"
+    query = text(f"""
+        WITH runs AS MATERIALIZED (
+            SELECT id, saved_at, {bucket} AS bucket, row_number() OVER (ORDER BY saved_at) AS no
+            FROM collection_runs
+            WHERE target = :target AND status = ANY(:saved)
+              AND started_at >= :start AND started_at < :end
+        ),
+        buckets AS (
+            SELECT bucket, min(no) AS first_no, max(no) AS last_no FROM runs GROUP BY bucket
+        ),
+        events AS (
+            -- 구간 전 마지막 기록이 첫 회차의 상태 (구간 안에서 바뀌지 않은 충전기)
+            SELECT prev.*
+            FROM {target}_chargers c
+            CROSS JOIN LATERAL (
+                SELECT station_id, charger_id, stat, removed, collected_at, collection_run_id
+                FROM {target}_status_events e
+                WHERE e.station_id = c.station_id
+                  AND e.charger_id = c.charger_id
+                  AND e.collected_at < :start
+                ORDER BY e.collected_at DESC
+                LIMIT 1
+            ) prev
+            UNION ALL
+            SELECT station_id, charger_id, stat, removed, collected_at, collection_run_id
+            FROM {target}_status_events
+            WHERE collected_at >= :start AND collected_at < :saved_before
+              AND collected_at <= (SELECT max(saved_at) FROM runs)
+        ),
+        numbered AS (
+            -- 구간 전에 시작한 회차의 기록은 runs에 없음 - 첫 회차부터 이어진 상태로 봄
+            SELECT e.*, coalesce(r.no, 1) AS first_no
+            FROM events e LEFT JOIN runs r ON r.id = e.collection_run_id
+        ),
+        spans AS (
+            SELECT
+                *,
+                lead(first_no, 1, (SELECT max(no) + 1 FROM runs)) OVER (
+                    PARTITION BY station_id, charger_id ORDER BY collected_at
+                ) AS next_no
+            FROM numbered
+        )
+        SELECT
+            b.bucket{keys},
+            CAST(coalesce(sum({runs}) FILTER (WHERE s.stat = ANY(:charging)), 0) AS bigint),
+            CAST(coalesce(sum({runs}) FILTER (WHERE s.stat = ANY(:observed)), 0) AS bigint)
+        FROM spans s
+        JOIN buckets b ON s.first_no <= b.last_no AND s.next_no > b.first_no
+        WHERE NOT s.removed
+          AND s.next_no > s.first_no
+          AND (s.station_id, s.charger_id) NOT IN (
+              SELECT station_id, charger_id FROM {target}_chargers WHERE charger_type = :bus
+          )
+        GROUP BY b.bucket{keys}
+    """)
+    counts = {}
+    for *key, charging, observed in db.execute(
+        query,
+        {
+            "target": target,
+            "saved": list(SAVED_RUN_STATUSES),
+            "start": start,
+            "end": end,
+            "saved_before": end + LOG_SAVED_WITHIN,
+            "charging": list(CHARGING_STATS),
+            "observed": list(CHARGING_STATS + AVAILABLE_STATS),
+            "bus": BUS_CHARGER_TYPE,
+        },
+    ):
         counts[key[0] if len(key) == 1 else tuple(key)] = (charging, observed)
     return counts
 
@@ -618,7 +733,8 @@ def get_chargers(
         station_model, charger_model, log_model = TARGETS[target]
         run = latest_success_run(db, target)  # 수집 기록이 없으면 503
         updated.append(run.started_at)
-        states = load_charger_states(db, charger_model, log_model, run, now)
+        state_model = CURRENT_MODELS.get(target, log_model)
+        states = load_charger_states(db, charger_model, state_model, run, now)
         stations = list(
             db.scalars(select(station_model).where(station_model.station_id.in_(list(states))))
         )

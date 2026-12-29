@@ -127,6 +127,13 @@ class RegionCollector:
 
     def load_last_rows(self, db):
         # 재시작 직후 Info(최대 30분 지연)로만 채우면 다음 배치까지 틀린 상태가 저장됨 - 마지막 성공 회차의 행부터 채움
+        if self.keeps_events:
+            # 현재 상태 테이블이 곧 마지막 성공 회차의 상태
+            self.current = status_events.load_current(db, self.target)
+            # 값 dict는 고치지 않고 새로 바꿔 끼우므로(apply) 함께 써도 됨
+            self.state = dict(self.current)
+            logger.info("DB 마지막 상태 불러옴 [%s] - %d기", self.label, len(self.state))
+            return
         # 로그 전체에서 충전기별 마지막 행을 찾으면 서울(회차당 3,561행)은 재시작마다 오래 걸려서 회차 id로 읽음
         # 상태를 한 번 안 충전기는 이후 모든 회차에 저장되므로 마지막 성공 회차가 곧 충전기별 마지막 행
         last_run = (
@@ -213,8 +220,6 @@ class RegionCollector:
         try:
             if not self.loaded:
                 self.load_last_rows(db)
-                if self.keeps_events:
-                    self.current = status_events.load_current(db, self.target)
                 self.loaded = True
             chargers = db.query(self.charger_model).all()
             targets = collection_targets(chargers)
